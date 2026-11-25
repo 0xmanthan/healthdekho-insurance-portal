@@ -1,6 +1,6 @@
 # E3 AI insurance recommendations
 
-**Status:** Ready · **Owner:** Dev agent "ai" · **PRD:** FR-2 (AC-2.1 – AC-2.9), NFR-7
+**Status:** Review · **Owner:** Dev agent "ai" · **PRD:** FR-2 (AC-2.1 – AC-2.9), NFR-7
 
 ## Story
 As a customer, I describe my goals and get up to three explained suggestions, only from products I'm
@@ -42,7 +42,33 @@ write the query inline in your own repository instead of editing theirs).
   DOB → 400); staff → 403.
 
 ## Dev notes
-_(fill in when done)_
+- **Built:** `ai/` (`InsuranceAdvisor`, `RuleBasedRanker`, records `CustomerNeeds`, `AdvisorPick`, `AdvisorAnswer`,
+  `AiProperties` for `app.ai.*`), `dto/recommendation/*` (request with class-level `@AtLeastOneInput`),
+  `RecommendationService` (one `@Transactional` method, §8 steps 1-6), `RecommendationController`
+  (`POST /api/recommendations`). No repository changes were needed.
+- **Spring AI 1.1.8 API used** (checked with `javap` on the 1.1.8 jars): `ChatClient.Builder.build()`, then
+  `chatClient.prompt().system(String).user(String).call().responseEntity(AdvisorAnswer.class)`, which returns
+  `ResponseEntity<ChatResponse, AdvisorAnswer>`. `model_version` = `response().getMetadata().getModel()`
+  (null if the provider sends none); `model_name` = `spring.ai.openai.chat.options.model`. User/system text
+  is only template-rendered when params are given, so `{}` in goals is safe.
+- **Prompt injection:** goals go inside `<customer_goals>` tags with `<`/`>` stripped so they can't close the
+  block; the system prompt says to use only listed codes and ignore instructions in goals. Server-side
+  filtering (candidate codes only, de-dup, cap 3, non-blank reason and suitability) is the real check.
+- **Fallback:** any `RuntimeException`, a null/empty answer, or no valid picks → `RuleBasedRanker`,
+  `source = RULE_BASED`, notice shown. If `AI_API_KEY` is blank or `not-configured`, the advisor fails fast
+  without a network call.
+- **Decisions to review:**
+  - RULE_BASED rows store `model_name = rule-based`, `prompt_version = rules-v1`, `model_version` and
+    `prompt_text` null (no prompt was used). MODEL rows store `rec-v1` and the system + user text. The JSON
+    format instructions Spring AI adds at call time are not part of the saved `prompt_text`.
+  - No candidates: a RULE_BASED request with no items is saved and the notice explains why.
+  - `@PastOrPresent` checks against the system clock, so the service checks the DOB against the app `Clock`
+    too (422 `DATE_OF_BIRTH_IN_FUTURE`; only reachable when the two clocks disagree on the date).
+  - The model call runs inside the transaction, as the story asks. With the 30 s read timeout and 2 attempts
+    a slow model holds a DB connection for that long; fine at this load, worth revisiting if it grows.
+- **Tests:** 32 new, all passing: `RuleBasedRankerTest` 7, `InsuranceAdvisorTest` 3 (real `ChatClient` over a
+  canned `ChatModel`: parsing, model id, goals stay inside the block, no call without a key),
+  `RecommendationServiceTest` 12, `RecommendationApiTest` 10. Full suite `mvn -q test`: 38 tests, 0 failures.
 
 ## QA results
 _(QA fills in)_
