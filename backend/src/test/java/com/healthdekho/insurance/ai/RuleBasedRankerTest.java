@@ -45,7 +45,7 @@ class RuleBasedRankerTest {
 
         assertThat(picks).extracting(AdvisorPick::productCode).startsWith("TERM-20", "TERM-10");
         assertThat(picks.getFirst().suitability()).isEqualTo(Suitability.HIGH);
-        assertThat(picks.getFirst().reason()).contains("term cover you asked for", "240-month term is close to");
+        assertThat(picks.getFirst().reason()).contains("term cover you asked for", "20-year term is close to the 20 years you prefer");
     }
 
     @Test

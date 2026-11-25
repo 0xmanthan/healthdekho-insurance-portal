@@ -36,7 +36,7 @@
 
   --radius: 6px;
   --radius-sm: 4px;
-  --page-width: 82rem;
+  --page-width: 90rem;
 }
 
 *,
@@ -528,8 +528,8 @@ tbody tr.is-selected {
 
 .cell-text {
   display: block;
-  min-width: 18rem;
-  max-width: 30rem;
+  min-width: 14rem;
+  max-width: 24rem;
   white-space: normal;
 }
 

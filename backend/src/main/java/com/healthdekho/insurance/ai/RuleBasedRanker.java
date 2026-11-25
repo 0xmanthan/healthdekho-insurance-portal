@@ -87,8 +87,16 @@ public class RuleBasedRanker {
     }
 
     private static String termReason(InsuranceProduct product, CustomerNeeds needs, String closeness) {
-        return "Its %d-month term is %s the %d years you prefer."
-                .formatted(product.getTermMonths(), closeness, needs.preferredTermYears());
+        return "Its %s term is %s the %s you prefer."
+                .formatted(duration(product.getTermMonths()), closeness, years(needs.preferredTermYears()));
+    }
+
+    private static String duration(int months) {
+        return months % 12 == 0 ? (months / 12) + "-year" : months + "-month";
+    }
+
+    private static String years(int count) {
+        return count == 1 ? "1 year" : count + " years";
     }
 
     private static Set<String> words(String goals) {
