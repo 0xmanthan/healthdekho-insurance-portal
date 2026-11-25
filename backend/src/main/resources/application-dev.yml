@@ -1,0 +1,9 @@
+# Local development defaults. Never use these values outside a developer machine.
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+
+logging:
+  level:
+    com.healthdekho: DEBUG
