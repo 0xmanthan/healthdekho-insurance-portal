@@ -21,7 +21,7 @@ import com.healthdekho.insurance.dto.search.PolicySearchResult;
 import com.healthdekho.insurance.entity.CustomerPolicy;
 import com.healthdekho.insurance.exception.InvalidSearchCriteriaException;
 import com.healthdekho.insurance.repository.PolicySearchRepository;
-import com.healthdekho.insurance.repository.PolicySearchRepository.RemainingPremium;
+import com.healthdekho.insurance.repository.RemainingPremium;
 import com.healthdekho.insurance.security.AuthenticatedUser;
 
 @Service
@@ -48,7 +48,7 @@ public class PolicySearchService {
 
         Page<CustomerPolicy> policies = switch (mode) {
             case ByPolicyNumber(String number) -> repository.findByPolicyNumber(number, customerId, pageable);
-            case ByCustomerName(String name) -> repository.findByCustomerName(name, customerId, pageable);
+            case ByCustomerName(String name) -> repository.findByCustomerName(escapeLike(name), customerId, pageable);
             case ByPolicyNumberAndDateOfBirth(String number, LocalDate dob) ->
                     repository.findByPolicyNumberAndDateOfBirth(number, dob, customerId, pageable);
         };
@@ -116,5 +116,10 @@ public class PolicySearchService {
     }
 
     record ByPolicyNumberAndDateOfBirth(String policyNumber, LocalDate dateOfBirth) implements SearchMode {
+    }
+
+    // a name like "50%" should match literally, not act as a wildcard
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

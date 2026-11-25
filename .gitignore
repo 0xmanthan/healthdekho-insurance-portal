@@ -11,3 +11,6 @@ frontend/coverage/
 *.iml
 .vscode/
 .DS_Store
+
+# agent worktrees
+.claude/

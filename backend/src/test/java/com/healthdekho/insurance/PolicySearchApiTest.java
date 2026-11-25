@@ -32,6 +32,13 @@ class PolicySearchApiTest extends IntegrationTest {
     }
 
     @Test
+    void wildcardCharactersInANameAreMatchedLiterally() throws Exception {
+        mvc.perform(get(SEARCH).param("customerName", "%%").header("Authorization", bearer(OPS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
     void searchByPolicyNumberShowsRemainingPremium() throws Exception {
         mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0001").header("Authorization", bearer(OPS)))
                 .andExpect(status().isOk())
