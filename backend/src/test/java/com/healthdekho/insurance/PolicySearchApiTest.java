@@ -39,6 +39,22 @@ class PolicySearchApiTest extends IntegrationTest {
     }
 
     @Test
+    void absurdPageNumberIsABadRequestNotAServerError() throws Exception {
+        mvc.perform(get(SEARCH).param("customerName", "ar").param("page", "50000000").param("size", "50")
+                        .header("Authorization", bearer(OPS)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SEARCH_CRITERIA"));
+    }
+
+    @Test
+    void badlyFormattedDateOfBirthIsAFieldError() throws Exception {
+        mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0001").param("dateOfBirth", "15-04-1990")
+                        .header("Authorization", bearer(OPS)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.dateOfBirth").value("Enter a date as yyyy-mm-dd."));
+    }
+
+    @Test
     void searchByPolicyNumberShowsRemainingPremium() throws Exception {
         mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0001").header("Authorization", bearer(OPS)))
                 .andExpect(status().isOk())

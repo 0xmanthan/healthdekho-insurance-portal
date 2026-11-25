@@ -29,6 +29,7 @@ public class PolicySearchService {
 
     static final int MAX_PAGE_SIZE = 50;
     static final int MIN_NAME_LENGTH = 2;
+    static final long MAX_OFFSET = 100_000;
     static final String VALID_COMBINATIONS = "Search by policy number, by customer name (at least 2 characters), "
             + "or by policy number together with date of birth.";
 
@@ -42,8 +43,12 @@ public class PolicySearchService {
     public PageResponse<PolicySearchResult> search(PolicySearchCriteria criteria, int page, int size,
                                                    AuthenticatedUser user) {
         SearchMode mode = SearchMode.of(criteria);
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
-                Sort.by("policyNumber"));
+        int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
+        int pageNumber = Math.max(page, 0);
+        if ((long) pageNumber * pageSize > MAX_OFFSET) {
+            throw new InvalidSearchCriteriaException("That page is beyond the end of any result. Go back to the first page.");
+        }
+        Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by("policyNumber"));
         Long customerId = user.isStaff() ? null : user.id();
 
         Page<CustomerPolicy> policies = switch (mode) {

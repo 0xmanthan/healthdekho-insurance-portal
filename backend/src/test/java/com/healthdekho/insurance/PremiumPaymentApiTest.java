@@ -259,6 +259,32 @@ class PremiumPaymentApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
     }
 
+    @Test
+    void unknownPaymentMethodIsAFieldError() throws Exception {
+        mvc.perform(post("/api/policies/" + AARAV_POLICY + "/payments")
+                        .header("Authorization", bearer(AARAV))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paymentMethod\":\"BITCOIN\",\"items\":[{\"installmentId\":4002,\"amount\":100}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.paymentMethod").value("Choose one of: UPI, NET_BANKING, CARD, CASH, CHEQUE."));
+    }
+
+    @Test
+    void overLongAmountExplainsTheLimit() throws Exception {
+        pay(bearer(AARAV), AARAV_POLICY, Map.of(AARAV_PARTIAL, "1E+20"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['items[0].amount']")
+                        .value("Enter an amount up to 12 digits with at most 2 decimal places"));
+    }
+
+    @Test
+    void overpaymentMessageUsesRupeeFormatting() throws Exception {
+        pay(bearer(MEERA), MEERA_SAVINGS, Map.of(installmentId(3003, 2), "8250.01"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value(
+                        "Installment 2 has ₹8,250.00 outstanding, including a late penalty of ₹750.00. ₹8,250.01 is more than that."));
+    }
+
     private ResultActions pay(String token, String policyNumber, Map<Long, String> amounts) throws Exception {
         List<Map<String, Object>> items = amounts.entrySet().stream()
                 .map(e -> Map.<String, Object>of("installmentId", e.getKey(), "amount", new BigDecimal(e.getValue())))

@@ -91,7 +91,7 @@ public class RecommendationService {
         CustomerNeeds needs = new CustomerNeeds(Ages.ageOn(dateOfBirth, today), goals,
                 input.preferredTermYears(), input.policyType());
 
-        List<InsuranceProduct> candidates = candidatesFor(customer, needs);
+        List<InsuranceProduct> candidates = candidatesFor(customer, needs, today);
         Outcome outcome = candidates.isEmpty() ? noCandidates(needs) : rank(needs, candidates);
 
         AiRecommendationRequest request = new AiRecommendationRequest(customer, goals, needs.preferredTermYears(),
@@ -106,13 +106,16 @@ public class RecommendationService {
         return toResponse(saved, outcome.notice());
     }
 
-    private List<InsuranceProduct> candidatesFor(Customer customer, CustomerNeeds needs) {
+    private List<InsuranceProduct> candidatesFor(Customer customer, CustomerNeeds needs, LocalDate today) {
+        // registration checks entry age against the profile date of birth, so a product the customer
+        // could not register must not be suggested even if the date typed into the form would qualify
+        int profileAge = Ages.ageOn(customer.getDateOfBirth(), today);
         Set<Long> held = policies.findByCustomerIdOrderByStartDateDesc(customer.getId()).stream()
                 .map(policy -> policy.getProduct().getId())
                 .collect(Collectors.toSet());
         return products.findByActiveTrueOrderByPolicyTypeAscPolicyNameAsc().stream()
                 .filter(product -> !held.contains(product.getId()))
-                .filter(product -> product.acceptsEntryAge(needs.age()))
+                .filter(product -> product.acceptsEntryAge(needs.age()) && product.acceptsEntryAge(profileAge))
                 .filter(product -> needs.policyType() == null || product.getPolicyType() == needs.policyType())
                 .toList();
     }

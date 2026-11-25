@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { homePathFor, useAuth } from '../auth/AuthContext';
+import { sessionExpiredEarlier } from '../auth/session';
 import Alert from '../components/Alert';
 import ErrorAlert from '../components/ErrorAlert';
 import Field from '../components/Field';
@@ -25,7 +26,7 @@ export default function LoginPage() {
     return <Navigate to={location.state?.from ?? homePathFor(user.role)} replace />;
   }
 
-  const sessionExpired = location.state?.notice === 'expired';
+  const sessionExpired = location.state?.notice === 'expired' || sessionExpiredEarlier();
 
   const update = (name) => (event) => setForm((current) => ({ ...current, [name]: event.target.value }));
 
@@ -77,7 +78,32 @@ export default function LoginPage() {
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        {import.meta.env.DEV && <DemoAccounts />}
       </div>
     </main>
+  );
+}
+
+const DEMO_ACCOUNTS = [
+  ['rohan.verma@example.com', 'Demo@1234', 'customer, no policies yet'],
+  ['aarav.sharma@example.com', 'Demo@1234', 'customer, term policy'],
+  ['meera.iyer@example.com', 'Demo@1234', 'customer, overdue installment'],
+  ['ops.desk@example.com', 'Ops@1234', 'operations staff'],
+];
+
+// Development builds only: the seeded accounts, so nobody has to dig through the README.
+function DemoAccounts() {
+  return (
+    <details className="demo-accounts">
+      <summary>Demo accounts</summary>
+      <ul>
+        {DEMO_ACCOUNTS.map(([email, password, note]) => (
+          <li key={email}>
+            <code>{email}</code> / <code>{password}</code> <span className="muted">({note})</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

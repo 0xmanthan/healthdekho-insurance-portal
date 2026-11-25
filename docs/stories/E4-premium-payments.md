@@ -1,6 +1,6 @@
 # E4 Policy lookup and premium payments
 
-**Status:** Review · **Owner:** Dev agent "payments" · **PRD:** FR-4 (AC-4.1 – AC-4.14)
+**Status:** Done · **Owner:** Dev agent "payments" · **PRD:** FR-4 (AC-4.1 – AC-4.14)
 
 ## Stories
 - **E4.1** As a customer or staff user, I open a policy by number and see its details and schedule.
@@ -78,4 +78,8 @@ methods to `PremiumInstallmentRepository` and `PremiumPaymentRepository`.
 validation 400, whole-request rollback, unknown policy 404, simulated concurrent update → 409).
 
 ## QA results
-_(QA fills in)_
+**Gate: CONCERNS** (QA, 25 Nov 2026). All AC-4.x rejections verified live; penalty, grace and remaining maths match §5;
+8 parallel payments on one installment → 1×201, 7×409 CONCURRENT_UPDATE with a consistent ledger; mixed valid/invalid
+request applies nothing; FULLY_PAID set only on the last installment; other customers' policies → 404.
+Open (Low): QA-3 (FULLY_PAID can be missed when the last two installments are paid in parallel requests),
+QA-5 (wrong message for too-large amount), QA-4 (unknown payment method → generic 400).

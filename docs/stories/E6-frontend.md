@@ -1,6 +1,6 @@
 # E6 React front end
 
-**Status:** Review · **Owner:** Dev agent "frontend" · **PRD:** FR-1..FR-5 UI parts, NFR-8, NFR-9
+**Status:** Done · **Owner:** Dev agent "frontend" · **PRD:** FR-1..FR-5 UI parts, NFR-8, NFR-9
 
 ## Stories
 - **E6.1** App shell: login, auth context, guarded routes, nav by role, Axios client.
@@ -72,4 +72,8 @@ payment selection total and penalty preview; `format.js` money/date helpers.
   eligibility/submit, and route guarding.
 
 ## QA results
-_(QA fills in)_
+**Gate: CONCERNS** (QA, 25 Nov 2026; code review + proxy check, no browser). Routes, role nav, 401 redirect,
+loading/disabled states, success messages, field errors, `en-IN` ₹ and `20 Nov 2026` formatting, payment selection
+in paise and the AC-5.2 client check all match the ACs. 45/45 tests pass.
+Open (Low): QA-8 (no "session expired" notice after a reload), QA-9 (server messages with ISO dates/plain amounts
+shown verbatim), QA-10 (browser-local "today" vs server IST can strand the registration page).

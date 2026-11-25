@@ -1,7 +1,7 @@
 # PRD: HealthDekho Insurance Portal
 
 *BMAD phase: Planning. Owner: PM. Inputs: [project-brief.md](project-brief.md) and the requirements PDF.*
-*Status: Approved for build, 25 Nov 2026.*
+*Status: Approved for build, 25 Nov 2026. Updated after QA the same day (A-14, A-15).*
 
 Acceptance criteria (AC) are numbered so QA can tick them off. "Customer" means a signed-in customer;
 "staff" means a signed-in operations user.
@@ -171,3 +171,5 @@ The PDF was assembled from screenshots and says itself that some parts are missi
 | A-11 | AI provider not specified | Any OpenAI-compatible endpoint through Spring AI's OpenAI starter, set by environment variables. Rule-based fallback when unavailable. |
 | A-12 | Only 3 sample products, too few to show discovery and ranking | Added 4 active products and 1 inactive product, plus one older policy (HDP-2026-0003) with an overdue installment to demonstrate the penalty. |
 | A-13 | Product description not in schema | Added a nullable `description` column so the model has something to reason over. |
+| A-14 | The recommendation form accepts a date of birth, but registration checks the profile date of birth | The typed date sets the age shown and sent to the model; a product is only suggested if both that age and the profile age are inside its entry band, so every suggestion can actually be registered. |
+| A-15 | Audit fields for rule-based recommendations (AC-2.7) | No prompt or model is used, so `prompt_text` and `model_version` are null; `model_name = rule-based`, `prompt_version = rules-v1`. |

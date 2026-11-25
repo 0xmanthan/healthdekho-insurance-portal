@@ -10,6 +10,6 @@ public record PaymentItem(
         @NotNull(message = "Installment is required") Long installmentId,
         @NotNull(message = "Amount is required")
         @Positive(message = "Amount must be greater than zero")
-        @Digits(integer = 17, fraction = 2, message = "Amount can have at most 2 decimals")
+        @Digits(integer = 12, fraction = 2, message = "Enter an amount up to 12 digits with at most 2 decimal places")
         BigDecimal amount) {
 }

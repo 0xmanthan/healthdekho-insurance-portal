@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.healthdekho.insurance.domain.Formats;
 import com.healthdekho.insurance.domain.InstallmentRules;
 import com.healthdekho.insurance.domain.Money;
 import com.healthdekho.insurance.domain.PaymentMethod;
@@ -26,6 +27,7 @@ import com.healthdekho.insurance.entity.PremiumInstallment;
 import com.healthdekho.insurance.entity.PremiumPayment;
 import com.healthdekho.insurance.exception.BusinessRuleException;
 import com.healthdekho.insurance.exception.ConflictException;
+import com.healthdekho.insurance.repository.CustomerPolicyRepository;
 import com.healthdekho.insurance.repository.PremiumInstallmentRepository;
 import com.healthdekho.insurance.repository.PremiumPaymentRepository;
 import com.healthdekho.insurance.security.AuthenticatedUser;
@@ -34,13 +36,16 @@ import com.healthdekho.insurance.security.AuthenticatedUser;
 public class PremiumPaymentService {
 
     private final PolicyLookupService lookup;
+    private final CustomerPolicyRepository policies;
     private final PremiumInstallmentRepository installments;
     private final PremiumPaymentRepository payments;
     private final Clock clock;
 
-    public PremiumPaymentService(PolicyLookupService lookup, PremiumInstallmentRepository installments,
+    public PremiumPaymentService(PolicyLookupService lookup, CustomerPolicyRepository policies,
+                                 PremiumInstallmentRepository installments,
                                  PremiumPaymentRepository payments, Clock clock) {
         this.lookup = lookup;
+        this.policies = policies;
         this.installments = installments;
         this.payments = payments;
         this.clock = clock;
@@ -51,6 +56,9 @@ public class PremiumPaymentService {
     public PaymentReceiptResponse pay(String policyNumber, PaymentRequest request, AuthenticatedUser user) {
         LocalDate today = LocalDate.now(clock);
         CustomerPolicy policy = lookup.findAccessiblePolicy(policyNumber, user);
+        // one payment per policy at a time: two requests paying the last two installments in parallel
+        // would each see the other's installment unpaid and neither would mark the policy FULLY_PAID
+        policies.lockForPayment(policy.getId());
         List<PremiumInstallment> schedule = lookup.currentInstallments(policy, today);
         Map<Long, PremiumInstallment> byId = schedule.stream()
                 .collect(Collectors.toMap(PremiumInstallment::getId, Function.identity()));
@@ -96,7 +104,7 @@ public class PremiumPaymentService {
         if (!InstallmentRules.isPayable(installment.getPaymentStatus(), installment.getDueDate(), today)) {
             throw new BusinessRuleException("INSTALLMENT_NOT_PAYABLE",
                     "Installment %d is due on %s. Installments can be paid at most one month before they are due."
-                            .formatted(number, installment.getDueDate()));
+                            .formatted(number, Formats.date(installment.getDueDate())));
         }
 
         BigDecimal penalty = InstallmentRules.penaltyIfPaidOn(today, installment.getGraceEndDate(),
@@ -104,9 +112,10 @@ public class PremiumPaymentService {
         BigDecimal owed = installment.getOutstandingAmount().add(penalty);
         if (line.amount().compareTo(owed) > 0) {
             throw new BusinessRuleException("AMOUNT_EXCEEDS_OUTSTANDING",
-                    "Installment %d has %s outstanding%s; %s is more than that.".formatted(number, owed,
-                            Money.isPositive(penalty) ? " including a late penalty of " + penalty : "",
-                            line.amount()));
+                    "Installment %d has %s outstanding%s. %s is more than that.".formatted(number,
+                            Formats.rupees(owed),
+                            Money.isPositive(penalty) ? ", including a late penalty of " + Formats.rupees(penalty) : "",
+                            Formats.rupees(line.amount())));
         }
         return new CheckedLine(installment, line.amount(), penalty);
     }

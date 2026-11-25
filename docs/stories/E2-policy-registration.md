@@ -1,6 +1,6 @@
 # E2 Dashboard, product discovery and policy registration
 
-**Status:** Review · **Owner:** Dev agent "policy" · **PRD:** FR-1 (AC-1.4, 1.6–1.10), FR-3 (AC-3.1–3.14), AC-2.10
+**Status:** Done · **Owner:** Dev agent "policy" · **PRD:** FR-1 (AC-1.4, 1.6–1.10), FR-3 (AC-3.1–3.14), AC-2.10
 
 ## Stories
 - **E2.1** As a customer, I see my policies and the products I can still buy.
@@ -92,4 +92,7 @@ Anything under payments/search (`PolicyDetail*`, `Installment*`, `Payment*`, `Po
   asserts the number's pattern, not a fixed value.
 
 ## QA results
-_(QA fills in)_
+**Gate: PASS** (QA, 25 Nov 2026, commit `2243438`). All E2 ACs verified live and by hand calculation: dashboard, discovery,
+preview, start-date edges (yesterday / today / +90 / +91), entry age, 409 duplicate including a 5-way parallel race
+(1×201, 4×409), policy number per start year, schedule saved in one transaction, rec item marked selected, another
+customer's item → 422. Low only: QA-4 (unreadable `startDate` gives generic 400 with no field error). See `docs/qa/qa-report.md`.

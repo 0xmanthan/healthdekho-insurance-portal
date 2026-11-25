@@ -1,7 +1,10 @@
 package com.healthdekho.insurance.exception;
 
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -21,6 +25,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 
 import jakarta.validation.ConstraintViolationException;
 
@@ -97,13 +103,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side.");
     }
 
+    /** Unreadable JSON values (bad date, unknown enum, fraction where a whole number is expected). */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+                                                                  HttpHeaders headers, HttpStatusCode status,
+                                                                  WebRequest request) {
+        MismatchedInputException mismatch = findCause(ex, MismatchedInputException.class);
+        if (mismatch != null && !mismatch.getPath().isEmpty()) {
+            String field = mismatch.getPath().stream()
+                    .map(ref -> ref.getFieldName() != null ? ref.getFieldName() : "[" + ref.getIndex() + "]")
+                    .collect(Collectors.joining(".")).replace(".[", "[");
+            ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
+            problem.setProperty("errors", Map.of(field, unreadableValueMessage(mismatch.getTargetType())));
+            return ResponseEntity.badRequest().body(problem);
+        }
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "The request body could not be read."));
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
                                                                   HttpHeaders headers, HttpStatusCode status,
                                                                   WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
-                .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
+                .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.isBindingFailure()
+                        ? unreadableValueMessage(ex.getBindingResult().getFieldType(fe.getField()))
+                        : fe.getDefaultMessage()));
         ex.getBindingResult().getGlobalErrors()
                 .forEach(ge -> errors.putIfAbsent(ge.getObjectName(), ge.getDefaultMessage()));
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
@@ -113,6 +138,35 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static ProblemDetail problem(HttpStatusCode status, String detail) {
         return ProblemDetail.forStatusAndDetail(status, detail);
+    }
+
+    private static <T extends Throwable> T findCause(Throwable ex, Class<T> type) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (type.isInstance(t)) {
+                return type.cast(t);
+            }
+        }
+        return null;
+    }
+
+    private static String unreadableValueMessage(Class<?> type) {
+        if (type == null) {
+            return "Enter a valid value.";
+        }
+        if (LocalDate.class.equals(type)) {
+            return "Enter a date as yyyy-mm-dd.";
+        }
+        if (type.isEnum()) {
+            return "Choose one of: " + Arrays.stream(type.getEnumConstants()).map(Object::toString)
+                    .collect(Collectors.joining(", ")) + ".";
+        }
+        if (Integer.class.equals(type) || int.class.equals(type) || Long.class.equals(type) || long.class.equals(type)) {
+            return "Enter a whole number.";
+        }
+        if (Number.class.isAssignableFrom(type)) {
+            return "Enter a number.";
+        }
+        return "Enter a valid value.";
     }
 
     private static String lastNode(String path) {

@@ -5,8 +5,17 @@ export function toIsoDate(date) {
   return `${year}-${month}-${day}`;
 }
 
+// The server decides dates in India time, so the browser must agree with it wherever the user is.
+const SERVER_TIME_ZONE = 'Asia/Kolkata';
+const isoInServerZone = new Intl.DateTimeFormat('en-CA', {
+  timeZone: SERVER_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 export function todayIso() {
-  return toIsoDate(new Date());
+  return isoInServerZone.format(new Date());
 }
 
 export function addDays(isoDate, days) {

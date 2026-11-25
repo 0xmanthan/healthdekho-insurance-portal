@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,7 +98,7 @@ public class PolicyLookupService {
 
     /** Another customer's policy is reported as not found, so policy numbers cannot be probed (ADR-4). */
     public CustomerPolicy findAccessiblePolicy(String policyNumber, AuthenticatedUser user) {
-        return policies.findByPolicyNumber(policyNumber)
+        return policies.findByPolicyNumber(policyNumber.trim().toUpperCase(Locale.ROOT))
                 .filter(p -> user.isStaff() || p.getCustomer().getId().equals(user.id()))
                 .orElseThrow(() -> new ResourceNotFoundException("Policy " + policyNumber + " was not found."));
     }

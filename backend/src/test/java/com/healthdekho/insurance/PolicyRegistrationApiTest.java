@@ -250,6 +250,13 @@ class PolicyRegistrationApiTest extends IntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void badlyFormattedStartDateIsAFieldError() throws Exception {
+        register(bearer(ROHAN), Map.of("productCode", "HD-HEALTH-001", "startDate", "01-12-2026"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.startDate").value("Enter a date as yyyy-mm-dd."));
+    }
+
     private ResultActions register(String token, Map<String, Object> body) throws Exception {
         return mvc.perform(post("/api/policies")
                 .header("Authorization", token)

@@ -162,6 +162,32 @@ class RecommendationApiTest extends IntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void productsTheProfileAgeCannotRegisterAreNotSuggestedEvenForAnOlderTypedDateOfBirth() throws Exception {
+        // Rohan is 26 on his profile; HD-RET-001 needs 30-55, and registration checks the profile age
+        modelReturns("HD-RET-001", "HD-HEALTH-001");
+
+        recommend(ROHAN, "{\"dateOfBirth\":\"1980-05-05\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.calculatedAge").value(46))
+                .andExpect(jsonPath("$.items[*].productCode", not(hasItem("HD-RET-001"))))
+                .andExpect(jsonPath("$.items[*].productCode", hasItem("HD-HEALTH-001")));
+    }
+
+    @Test
+    void fractionalTermIsRejectedNotTruncated() throws Exception {
+        recommend(ROHAN, "{\"preferredTermYears\":2.7}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.preferredTermYears").value("Enter a whole number."));
+    }
+
+    @Test
+    void unknownPolicyTypeListsTheAllowedValues() throws Exception {
+        recommend(ROHAN, "{\"policyType\":\"CAR\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.policyType").value("Choose one of: TERM, HEALTH, SAVINGS, RETIREMENT."));
+    }
+
     private ResultActions recommend(String email, String body) throws Exception {
         return mvc.perform(post("/api/recommendations")
                 .header("Authorization", bearer(email))

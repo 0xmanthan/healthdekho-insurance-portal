@@ -1,6 +1,6 @@
 # E5 Customer policy search
 
-**Status:** Review · **Owner:** Dev agent "payments" (same agent as E4) · **PRD:** FR-5 (AC-5.1 – AC-5.7)
+**Status:** Done · **Owner:** Dev agent "payments" (same agent as E4) · **PRD:** FR-5 (AC-5.1 – AC-5.7)
 
 ## Story
 As staff (or a customer, for their own policies), I search by policy number, by customer name, or by
@@ -50,15 +50,18 @@ policy number plus date of birth, and get a paged table with the remaining premi
   characters.
 - Page size: default 10, values above 50 are capped at 50 (not rejected), size < 1 becomes 1, negative
   page becomes 0. The response's `size` shows the size actually used.
-- `%`/`_` in the name are not escaped: at worst a staff user widens their own search; customers are
-  still limited to their own policies.
+- `%`/`_` in the name are escaped (lead review), so they match literally.
+- Offsets above 100,000 rows are rejected with 400 (QA-2).
 - Customers get an empty page (200), not 404, when the policy isn't theirs. This matches "customers only
   ever get their own policies back" and doesn't reveal whether the number exists.
 
 **Tests:** `PolicySearchServiceTest` 12 (Mockito: each valid mode, customer restriction, 6 invalid
-combinations, short name, paging cap/sort), `PolicySearchApiTest` 11 (all required cases, plus
+combinations, short name, paging cap/sort), `PolicySearchApiTest` 14 (all required cases, wildcard escaping, page-offset limit, plus
 malformed DOB 400, default/capped size, no-token 401, and `/search` not captured by
 `/{policyNumber}`).
 
 ## QA results
-_(QA fills in)_
+**Gate: CONCERNS** (QA, 25 Nov 2026). All AC-5.2 combinations, case-insensitive partial name, literal `%`/`_`,
+customer restriction, remaining premium (298050.00 / 285000.00) and size default/cap verified live.
+Open (Low): QA-2 (very large `page` → 503 and an ERROR stack trace in the log), QA-4 (malformed DOB returns raw
+Spring conversion text). Dev notes are out of date on LIKE escaping and the API test count (now 12).

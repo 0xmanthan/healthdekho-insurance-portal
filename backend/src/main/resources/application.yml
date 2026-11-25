@@ -5,9 +5,9 @@ spring:
   profiles:
     default: dev
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/healthdekho}
-    username: ${DB_USERNAME:healthdekho}
-    password: ${DB_PASSWORD:healthdekho}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   sql:
     init:
       mode: always            # schema.sql / data.sql are idempotent
@@ -21,6 +21,8 @@ spring:
         jdbc.time_zone: Asia/Kolkata
   jackson:
     time-zone: Asia/Kolkata
+    deserialization:
+      accept-float-as-int: false   # 2.7 years is an error, not 2
   http:
     client:
       connect-timeout: 5s

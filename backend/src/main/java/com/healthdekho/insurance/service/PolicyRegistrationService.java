@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.healthdekho.insurance.domain.Ages;
+import com.healthdekho.insurance.domain.Formats;
 import com.healthdekho.insurance.domain.PolicySchedule;
 import com.healthdekho.insurance.dto.policy.PolicySummaryResponse;
 import com.healthdekho.insurance.dto.policy.ProductResponse;
@@ -104,7 +105,10 @@ public class PolicyRegistrationService {
             policies.saveAndFlush(policy);
         } catch (DataIntegrityViolationException e) {
             // another request registered the same product between the pre-check and this insert
-            throw duplicatePolicy(product);
+            if (violates(e, "uq_policy_customer_product")) {
+                throw duplicatePolicy(product);
+            }
+            throw e;
         }
         recommendation.ifPresent(AiRecommendationItem::markSelectedForRegistration);
 
@@ -129,7 +133,7 @@ public class PolicyRegistrationService {
         LocalDate latest = today.plusDays(MAX_START_DAYS_AHEAD);
         if (start.isBefore(today) || start.isAfter(latest)) {
             throw new BusinessRuleException("START_DATE_OUT_OF_RANGE",
-                    "Start date must be between %s and %s.".formatted(today, latest));
+                    "Start date must be between %s and %s.".formatted(Formats.date(today), Formats.date(latest)));
         }
     }
 
@@ -161,5 +165,10 @@ public class PolicyRegistrationService {
     private static ConflictException duplicatePolicy(InsuranceProduct product) {
         return new ConflictException("DUPLICATE_POLICY",
                 "You already hold %s. Each product can be registered only once.".formatted(product.getPolicyName()));
+    }
+
+    private static boolean violates(DataIntegrityViolationException e, String constraint) {
+        String detail = e.getMostSpecificCause().getMessage();
+        return detail != null && detail.contains(constraint);
     }
 }

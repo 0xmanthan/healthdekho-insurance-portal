@@ -1,6 +1,6 @@
 # E3 AI insurance recommendations
 
-**Status:** Review · **Owner:** Dev agent "ai" · **PRD:** FR-2 (AC-2.1 – AC-2.9), NFR-7
+**Status:** Done · **Owner:** Dev agent "ai" · **PRD:** FR-2 (AC-2.1 – AC-2.9), NFR-7
 
 ## Story
 As a customer, I describe my goals and get up to three explained suggestions, only from products I'm
@@ -71,4 +71,8 @@ write the query inline in your own repository instead of editing theirs).
   `RecommendationServiceTest` 12, `RecommendationApiTest` 10. Full suite `mvn -q test`: 38 tests, 0 failures.
 
 ## QA results
-_(QA fills in)_
+**Gate: CONCERNS** (QA, 25 Nov 2026). Fallback, validation of codes, persistence, no-candidate notice, 400s (no input, future DOB,
+goals > 500, term 0/41) and prompt-injection text all behave. Model path checked only through tests (no key on dev).
+Open: **QA-1 (Medium)**: eligibility uses the DOB typed into the form, registration uses the profile DOB, so a
+recommended product can fail with 422 ENTRY_AGE_NOT_ELIGIBLE. QA-6 (Low): fractional `preferredTermYears` truncated.
+AC-2.7: RULE_BASED rows with null `prompt_text`/`model_version` need PM sign-off.
