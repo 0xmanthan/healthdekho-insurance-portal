@@ -1,6 +1,6 @@
 # E4 Policy lookup and premium payments
 
-**Status:** Ready · **Owner:** Dev agent "payments" · **PRD:** FR-4 (AC-4.1 – AC-4.14)
+**Status:** Review · **Owner:** Dev agent "payments" · **PRD:** FR-4 (AC-4.1 – AC-4.14)
 
 ## Stories
 - **E4.1** As a customer or staff user, I open a policy by number and see its details and schedule.
@@ -44,7 +44,38 @@ methods to `PremiumInstallmentRepository` and `PremiumPaymentRepository`.
     register Rohan for HD-HEALTH-001 inside the test, or construct via repositories).
 
 ## Dev notes
-_(fill in when done)_
+**Built**
+- `domain/InstallmentRules`: `resolveStatus`, `isPayable` (exhaustive switch expression on
+  `PaymentStatus`), `penaltyIfPaidOn` (10% via `Money.percentOf`, once only).
+- `dto/payment/*`: `PolicyDetailResponse`, `InstallmentResponse` (`YearMonth premiumPeriod`),
+  `PaymentRequest` + `PaymentItem` (bean validation: method required, 1..24 items, amount > 0 with at
+  most 2 decimals), `PaymentReceiptResponse` + nested `Line`, `PaymentHistoryResponse`.
+- `service/PolicyLookupService`: ownership via `Optional.filter` (others' policies → 404); statuses
+  recomputed for today and changed rows flushed (ADR-5); totals with streams. Exposes
+  `findAccessiblePolicy` / `currentInstallments` so the payment service uses the same rules.
+- `service/PremiumPaymentService.pay`: one `@Transactional` method. Lines are resolved
+  (`toMap` by id, `INSTALLMENT_NOT_IN_POLICY`), checked for repeats (`groupingBy`), sorted by due date,
+  then **all** lines are validated (409 already paid, 422 not payable / amount above outstanding incl.
+  penalty) before any is applied. Then penalty + payment recorded, status updated, one immutable
+  `PremiumPayment` per line (`TXN-HD-%06d`), policy `FULLY_PAID` when every installment is PAID, and an
+  explicit `flush()` so version clashes surface as `CONCURRENT_UPDATE` 409.
+- `controller/PolicyPaymentController` (`/api/policies/{policyNumber}`, `/installments`,
+  `POST /payments` 201, `GET /payments`).
+- Added `PremiumPaymentRepository.findHistoryForPolicy` (join fetch installment, newest first by
+  payment date then id). No change needed to `PremiumInstallmentRepository`.
+
+**Deviations / decisions**
+- Validate-all-then-apply: stricter than the task's per-line order, so a rejected request never leaves
+  half-applied state, even in memory. Same outcome for the client.
+- `INSTALLMENT_NOT_IN_POLICY` is checked before the duplicate check (the duplicate message can then name
+  the installment number instead of an internal id).
+- GET policy/installments run in a read-write transaction because the status refresh persists.
+- FULLY_PAID test builds a 1-installment policy for Rohan through the repositories (E2's registration
+  isn't on this branch); policy number `HDP-TEST-0001`, rolled back.
+- No shared files changed.
+
+**Tests:** `InstallmentRulesTest` 18, `PremiumPaymentApiTest` 16 (all required cases plus not-in-policy,
+validation 400, whole-request rollback, unknown policy 404, simulated concurrent update → 409).
 
 ## QA results
 _(QA fills in)_

@@ -1,0 +1,120 @@
+package com.healthdekho.insurance.service;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.healthdekho.insurance.domain.Money;
+import com.healthdekho.insurance.dto.common.PageResponse;
+import com.healthdekho.insurance.dto.search.PolicySearchCriteria;
+import com.healthdekho.insurance.dto.search.PolicySearchResult;
+import com.healthdekho.insurance.entity.CustomerPolicy;
+import com.healthdekho.insurance.exception.InvalidSearchCriteriaException;
+import com.healthdekho.insurance.repository.PolicySearchRepository;
+import com.healthdekho.insurance.repository.PolicySearchRepository.RemainingPremium;
+import com.healthdekho.insurance.security.AuthenticatedUser;
+
+@Service
+public class PolicySearchService {
+
+    static final int MAX_PAGE_SIZE = 50;
+    static final int MIN_NAME_LENGTH = 2;
+    static final String VALID_COMBINATIONS = "Search by policy number, by customer name (at least 2 characters), "
+            + "or by policy number together with date of birth.";
+
+    private final PolicySearchRepository repository;
+
+    public PolicySearchService(PolicySearchRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PolicySearchResult> search(PolicySearchCriteria criteria, int page, int size,
+                                                   AuthenticatedUser user) {
+        SearchMode mode = SearchMode.of(criteria);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
+                Sort.by("policyNumber"));
+        Long customerId = user.isStaff() ? null : user.id();
+
+        Page<CustomerPolicy> policies = switch (mode) {
+            case ByPolicyNumber(String number) -> repository.findByPolicyNumber(number, customerId, pageable);
+            case ByCustomerName(String name) -> repository.findByCustomerName(name, customerId, pageable);
+            case ByPolicyNumberAndDateOfBirth(String number, LocalDate dob) ->
+                    repository.findByPolicyNumberAndDateOfBirth(number, dob, customerId, pageable);
+        };
+
+        Map<Long, BigDecimal> remaining = remainingPremiums(policies.getContent());
+        BigDecimal nothingLeft = Money.normalize(BigDecimal.ZERO);
+        return PageResponse.of(policies, p -> toResult(p, remaining.getOrDefault(p.getId(), nothingLeft)));
+    }
+
+    private Map<Long, BigDecimal> remainingPremiums(List<CustomerPolicy> policies) {
+        if (policies.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = policies.stream().map(CustomerPolicy::getId).toList();
+        return repository.findRemainingPremiums(ids).stream()
+                .collect(Collectors.toMap(RemainingPremium::policyId, r -> Money.normalize(r.amount())));
+    }
+
+    private static PolicySearchResult toResult(CustomerPolicy policy, BigDecimal remainingPremium) {
+        return new PolicySearchResult(
+                policy.getPolicyNumber(),
+                policy.getCustomer().getFullName(),
+                policy.getCustomer().getDateOfBirth(),
+                policy.getProduct().getPolicyName(),
+                policy.getProduct().getPolicyType(),
+                policy.getStartDate(),
+                policy.getMaturityDate(),
+                policy.getPremiumAmount(),
+                policy.getPremiumFrequency(),
+                policy.getStatus(),
+                remainingPremium);
+    }
+
+    /** The three supported field combinations (AC-5.2). Blank fields count as not filled in. */
+    sealed interface SearchMode {
+
+        static SearchMode of(PolicySearchCriteria criteria) {
+            String number = trimToNull(criteria.policyNumber());
+            String name = trimToNull(criteria.customerName());
+            LocalDate dob = criteria.dateOfBirth();
+
+            if (number != null && name == null) {
+                String normalized = number.toUpperCase(Locale.ROOT);
+                return dob == null ? new ByPolicyNumber(normalized) : new ByPolicyNumberAndDateOfBirth(normalized, dob);
+            }
+            if (name != null && number == null && dob == null) {
+                if (name.length() < MIN_NAME_LENGTH) {
+                    throw new InvalidSearchCriteriaException(
+                            "Enter at least %d characters of the customer name.".formatted(MIN_NAME_LENGTH));
+                }
+                return new ByCustomerName(name);
+            }
+            throw new InvalidSearchCriteriaException(VALID_COMBINATIONS);
+        }
+
+        private static String trimToNull(String value) {
+            return value == null || value.isBlank() ? null : value.trim();
+        }
+    }
+
+    record ByPolicyNumber(String policyNumber) implements SearchMode {
+    }
+
+    record ByCustomerName(String name) implements SearchMode {
+    }
+
+    record ByPolicyNumberAndDateOfBirth(String policyNumber, LocalDate dateOfBirth) implements SearchMode {
+    }
+}
