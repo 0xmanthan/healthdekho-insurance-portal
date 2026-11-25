@@ -1,6 +1,6 @@
 # E6 React front end
 
-**Status:** Ready · **Owner:** Dev agent "frontend" · **PRD:** FR-1..FR-5 UI parts, NFR-8, NFR-9
+**Status:** Review · **Owner:** Dev agent "frontend" · **PRD:** FR-1..FR-5 UI parts, NFR-8, NFR-9
 
 ## Stories
 - **E6.1** App shell: login, auth context, guarded routes, nav by role, Axios client.
@@ -39,7 +39,37 @@ At least: login error message shown on 401; search form rejects DOB-only before 
 payment selection total and penalty preview; `format.js` money/date helpers.
 
 ## Dev notes
-_(fill in when done)_
+- **Built:** all six stories. Login with role-based landing, guarded routes (customer-only pages send staff to
+  `/search`), nav by role, name + Sign out in the header. Dashboard (my policies, recommendations entry point,
+  available products with Register), Recommendations (form with the at-least-one rule, RULE_BASED/notice banner,
+  Register with `?rec=`), Registration (server preview on load and on date change, start date limited to
+  today..today+90, submit disabled while ineligible/loading/submitting, success view with policy number),
+  Payments (lookup via `?policy=`, details card, schedule paged 12 rows per page and opening on the first unpaid
+  page, checkboxes only on `payable` rows, editable amount defaulting to outstanding + `penaltyIfPaidToday`,
+  totals and penalties shown live and again on a confirm step, receipt, history), Search (client-side AC-5.2
+  check, paged results, empty state, rows link to Payments).
+- **Structure:** as architecture §9. `api/` (Axios client + one module per feature), `auth/` (session storage,
+  context, guard), `components/` (DataTable, Field, Alert/ErrorAlert, Spinner, Pager, StatusBadge, Money,
+  DateText, DetailList, AppLayout), `pages/` (+ `pages/payments/` for the payment page's parts), `utils/`
+  (`format`, `dates`, `errors`, `searchCriteria`, `paymentSelection`), one stylesheet with custom properties.
+- **Token handling:** token, expiry and profile in `sessionStorage`; expired tokens are dropped on read. A 401 on
+  any call except `POST /auth/login` clears the session and routes to `/login` with a "session expired" notice.
+- **Money maths** in the browser (selection totals) is done in paise to avoid float drift; the server stays the
+  source of truth for every amount.
+- **Contract assumptions:** (1) The registration preview may report a bad start date either as a 422
+  (`START_DATE_OUT_OF_RANGE` or `errors.startDate`) or as `eligible=false`; the page handles both. (2) A payment
+  item's `amount` includes the penalty (max = outstanding + `penaltyIfPaidToday`), per AC-4.10. (3) Field errors
+  the form can't place (e.g. `items[0].amount`) are listed inside the error alert. (4) `recommendationItemId` is
+  sent only when `?rec=` is numeric.
+- **Versions:** react/react-dom 18.3.1, react-router-dom 7.18.5, axios 1.21.0, vite 6.4.5,
+  @vitejs/plugin-react 5.1.4, vitest 4.1.12, jsdom 25.0.1, @testing-library/react 16.1.0 (dom 10.4.0,
+  user-event 14.5.2, jest-dom 6.6.3). Router 7 / axios 1.21 / vite 6 / vitest 4 instead of 6.x / 1.7 / 5.4 / 2.1
+  because the older lines have open advisories (axios and every react-router 6.x ship to the browser);
+  `npm audit` reports 0 vulnerabilities. All versions are more than two weeks old.
+- **Tests:** 45 tests in 10 files, all passing (`npm test`). Covers the required four (login 401 message, search
+  rejects DOB-only without calling the API, payment selection total + penalty preview, `format.js`) plus the
+  API client's 401 handling, error parsing, search combinations, payment maths, registration
+  eligibility/submit, and route guarding.
 
 ## QA results
 _(QA fills in)_
