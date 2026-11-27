@@ -5,6 +5,7 @@ import { sessionExpiredEarlier } from '../auth/session';
 import Alert from '../components/Alert';
 import ErrorAlert from '../components/ErrorAlert';
 import Field from '../components/Field';
+import Wordmark from '../components/Wordmark';
 import { parseApiError } from '../utils/errors';
 
 function validate({ email, password }) {
@@ -50,36 +51,51 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <div className="login__panel">
-        <p className="brand brand--large">HealthDekho</p>
-        <h1>Sign in</h1>
-        <p className="muted">Customers and HealthDekho staff sign in with their registered email.</p>
+      <aside className="login__story">
+        <Wordmark large />
+        <div className="login__pitch">
+          <svg className="login__ecg" viewBox="0 0 480 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 50h150l14-30 20 56 16-40 10 14h270" />
+          </svg>
+          <h2>Your cover, your premiums, one place.</h2>
+          <p>
+            Check what each policy has paid and what is still due, settle installments before the grace period runs
+            out, and find a plan that fits the years ahead.
+          </p>
+        </div>
+      </aside>
 
-        {sessionExpired && !error && (
-          <Alert tone="info">
-            <p>Your session has expired. Please sign in again.</p>
-          </Alert>
-        )}
-        <ErrorAlert error={error} knownFields={['email', 'password']} />
+      <div className="login__form">
+        <div className="login__panel">
+          <h1>Sign in</h1>
+          <p className="muted">Customers and HealthDekho staff sign in with their registered email.</p>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <Field id="email" label="Email" error={fieldErrors.email}>
-            <input type="email" autoComplete="username" value={form.email} onChange={update('email')} />
-          </Field>
-          <Field id="password" label="Password" error={fieldErrors.password}>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              onChange={update('password')}
-            />
-          </Field>
-          <button type="submit" className="button button--primary button--block" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+          {sessionExpired && !error && (
+            <Alert tone="info">
+              <p>Your session has expired. Please sign in again.</p>
+            </Alert>
+          )}
+          <ErrorAlert error={error} knownFields={['email', 'password']} />
 
-        {import.meta.env.DEV && <DemoAccounts />}
+          <form onSubmit={handleSubmit} noValidate>
+            <Field id="email" label="Email" error={fieldErrors.email}>
+              <input type="email" autoComplete="username" value={form.email} onChange={update('email')} />
+            </Field>
+            <Field id="password" label="Password" error={fieldErrors.password}>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={form.password}
+                onChange={update('password')}
+              />
+            </Field>
+            <button type="submit" className="button button--primary button--block" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+
+          {import.meta.env.DEV && <DemoAccounts onPick={(email, password) => setForm({ email, password })} />}
+        </div>
       </div>
     </main>
   );
@@ -93,14 +109,20 @@ const DEMO_ACCOUNTS = [
 ];
 
 // Development builds only: the seeded accounts, so nobody has to dig through the README.
-function DemoAccounts() {
+// Picking one fills the form; it never signs in by itself.
+function DemoAccounts({ onPick }) {
   return (
     <details className="demo-accounts">
       <summary>Demo accounts</summary>
       <ul>
         {DEMO_ACCOUNTS.map(([email, password, note]) => (
           <li key={email}>
-            <code>{email}</code> / <code>{password}</code> <span className="muted">({note})</span>
+            <button type="button" className="demo-accounts__pick" onClick={() => onPick(email, password)}>
+              <span className="demo-accounts__email">{email}</span>
+              <span className="muted">
+                {note}, password {password}
+              </span>
+            </button>
           </li>
         ))}
       </ul>

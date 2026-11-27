@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyPolicies } from '../api/policies';
 import { getAvailableProducts } from '../api/products';
+import { useAuth } from '../auth/AuthContext';
 import DataTable from '../components/DataTable';
 import DateText from '../components/DateText';
 import ErrorAlert from '../components/ErrorAlert';
@@ -51,7 +52,15 @@ const PRODUCT_COLUMNS = [
   },
 ];
 
+function greeting(hour) {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const firstName = user.fullName.split(' ')[0];
   const [policies, setPolicies] = useState(null);
   const [products, setProducts] = useState(null);
   const [error, setError] = useState(null);
@@ -75,7 +84,16 @@ export default function DashboardPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Dashboard</h1>
+        <h1>
+          {greeting(new Date().getHours())}, {firstName}
+        </h1>
+        {policies && (
+          <p className="muted">
+            {policies.length === 0
+              ? 'You have no policies with us yet.'
+              : `You hold ${policies.length} ${policies.length === 1 ? 'policy' : 'policies'} with HealthDekho.`}
+          </p>
+        )}
       </div>
 
       <ErrorAlert error={error} />
@@ -99,14 +117,14 @@ export default function DashboardPage() {
             />
           </section>
 
-          <section className="panel panel--inline" aria-labelledby="recommendations-heading">
+          <section className="panel panel--inline panel--invite" aria-labelledby="recommendations-heading">
             <div>
               <h2 id="recommendations-heading">Not sure which product suits you?</h2>
               <p className="muted">
                 Get up to three suggestions based on your age, goals, preferred term and policy type.
               </p>
             </div>
-            <Link className="button button--secondary" to="/recommendations">
+            <Link className="button button--light" to="/recommendations">
               Get recommendations
             </Link>
           </section>
