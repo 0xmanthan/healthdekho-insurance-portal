@@ -11,6 +11,7 @@ policy, pay premiums, and search policies.
 | Requirements | [docs/prd.md](docs/prd.md) (PRD v2: acceptance criteria, decisions where the PDF is incomplete) and [docs/change-analysis-v2.md](docs/change-analysis-v2.md) |
 | Design | [docs/architecture.md](docs/architecture.md) (schema, API contract, business formulas, AI design) |
 | Delivery | [docs/bmad-workflow.md](docs/bmad-workflow.md), [docs/stories/](docs/stories), [docs/qa/](docs/qa) |
+| Deployment | [docs/deployment.md](docs/deployment.md) (AWS Elastic Beanstalk + RDS, environment variables) |
 
 ## Prerequisites
 
@@ -82,7 +83,20 @@ Either way, eligibility, prices and totals are always calculated in Java, never 
 | `AI_*` | see above | |
 
 Profiles: `dev` (default), `test`, `prod` (`SPRING_PROFILES_ACTIVE=prod`: no defaults for secrets, no demo data).
-See [.env.example](.env.example).
+
+Every setting is an environment variable; [.env.example](.env.example) lists them all. To set them in a
+file, copy it to `.env` in the repo root and uncomment what you need: the API reads `.env` on start-up,
+and real environment variables override it. On Elastic Beanstalk, use environment properties instead
+(see [docs/deployment.md](docs/deployment.md)).
+
+## Deploy
+
+```bash
+./deploy/build-beanstalk.sh   # -> backend/target/healthdekho-beanstalk.zip, web app packaged inside the API jar
+```
+
+Upload the zip to an Elastic Beanstalk Java (Corretto 21) environment and set the environment properties.
+Step by step: [docs/deployment.md](docs/deployment.md).
 
 ## Tests
 
@@ -98,6 +112,7 @@ backend/    Spring Boot API: controller → service → repository, entity, dto 
 frontend/   React app: pages, components, api clients, auth context
 docs/       brief, PRD, architecture, stories, QA
 dev/        local PostgreSQL container (development and tests only)
+deploy/     Elastic Beanstalk bundle script, Procfile and .ebextensions
 ```
 
 ## Not in this release

@@ -2,6 +2,10 @@
 spring:
   application:
     name: healthdekho-insurance
+  config:
+    # Optional KEY=VALUE file next to where the app is started (backend/ or the repo root).
+    # Real environment variables (Beanstalk environment properties, shell exports) always win over it.
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
   profiles:
     default: dev
   datasource:

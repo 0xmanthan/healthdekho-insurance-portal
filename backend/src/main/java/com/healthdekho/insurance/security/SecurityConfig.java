@@ -58,6 +58,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/policies/registration-preview").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/policies").hasRole("CUSTOMER")
                         .requestMatchers("/api/**").authenticated()
+                        // the bundled React app (index.html, assets, client-side routes) is public;
+                        // every piece of data it shows still comes from /api with a token
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

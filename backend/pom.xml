@@ -85,4 +85,23 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn -Pbundle-frontend package: puts frontend/dist (run npm run build first) inside the jar,
+             so one process serves both the web app and the API. Used for Elastic Beanstalk. -->
+        <profile>
+            <id>bundle-frontend</id>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <resource>
+                        <directory>${project.basedir}/../frontend/dist</directory>
+                        <targetPath>static</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+    </profiles>
 </project>
