@@ -1,6 +1,9 @@
 # Architecture: HealthDekho Insurance Portal
 
-*BMAD phase: Solutioning. Owner: Architect. Implements [prd.md](prd.md).*
+*BMAD phase: Solutioning. Owner: Architect. Implements [prd.md](prd.md) (v2, 27 Nov 2026).*
+
+> **v2 changes** (from [change-analysis-v2.md](change-analysis-v2.md)): §5.2 column names; policy status vs premium
+> payment status split (`fully_paid_on`); FR-4 A and FR-5 B totals; spec-only `data.sql` plus `demo-data.sql`.
 
 ## 1. Shape of the system
 
@@ -63,8 +66,15 @@ ai_recommendation_request 1──* ai_recommendation_item *──1
 staff_user (stand-alone, login only)
 ```
 
+Column names follow PDF §5.2: `premium_installment.installment_number`, `grace_period_end_date`;
+`customer_policy.total_premium_payable`; `ai_recommendation_request.preferred_term` (text, e.g. "20 years").
+Java fields and JSON names match (`installmentNumber`, `gracePeriodEndDate`, `totalPremiumPayable`).
+
 Notes:
-- `customer_policy` copies premium, frequency, sum insured and total premium from the product at
+- `customer_policy.status` is the state of cover: `ACTIVE`, shown as `MATURED` once the maturity date has
+  passed. "Fully paid" is not a policy status: it is recorded in `customer_policy.fully_paid_on` (set when the
+  last installment is paid) and reported as the derived *premium payment status* (§5).
+- `customer_policy` copies premium, frequency, sum insured and total premium payable from the product at
   registration. These are the contracted values. The term is **not** copied; it is read from the
   product (spec §5.1).
 - `premium_installment.version` is a JPA `@Version` column (optimistic locking for payments).
@@ -91,7 +101,12 @@ All in Java, `BigDecimal` scale 2 `HALF_UP` (`domain.Money`), `LocalDate` arithm
 | Payable | status ≠ PAID and `dueDate ≤ today.plusMonths(1)` |
 | Late penalty | if `paymentDate > graceEnd` and `penalty == 0`: `penalty = 10% × outstanding` (before this payment), added to installment and stored on the payment row |
 | Remaining premium (policy) | Σ outstanding over installments with status ≠ PAID |
-| Policy FULLY_PAID | every installment PAID |
+| Policy fully paid | every installment PAID → set `fully_paid_on = today` (never before) |
+| Premium payment status (policy) | all PAID → FULLY_PAID; any OVERDUE → OVERDUE; any PARTIALLY_PAID → PARTIALLY_PAID; else PENDING |
+| Policy status shown | `ACTIVE`, or `MATURED` when today > maturity date |
+| Total premium payable (FR-4 A, FR-5 B) | contract total premium + Σ penalties applied |
+| Total premium paid | Σ paid (penalties included) |
+| Total remaining premium | Σ outstanding = payable − paid |
 | Entry age check | `min ≤ age at start date ≤ max` |
 | Start date window | `today ≤ start ≤ today + 90 days` |
 
@@ -131,11 +146,11 @@ names. Errors are problem+json:
 
 ```
 PolicySummary      {policyNumber, productCode, policyName, policyType, termMonths, startDate, maturityDate,
-                    premiumFrequency, premiumAmount, sumInsured, totalPremium, status}
+                    premiumFrequency, premiumAmount, sumInsured, totalPremiumPayable, status: ACTIVE|MATURED}
 Product            {productCode, policyName, policyType, description, termMonths, premiumFrequency,
                     premiumAmount, sumInsured, minEntryAge, maxEntryAge}
 RegistrationPreview{customer: {fullName, dateOfBirth, email, phone}, product: Product, startDate,
-                    maturityDate, installmentCount, totalPremium, ageAtStart, eligible, ineligibilityReason}
+                    maturityDate, installmentCount, totalPremiumPayable, ageAtStart, eligible, ineligibilityReason}
 RegistrationResult {policyNumber, message, policy: PolicySummary}
 ```
 Error codes: `PRODUCT_NOT_AVAILABLE`, `ENTRY_AGE_NOT_ELIGIBLE`, `START_DATE_OUT_OF_RANGE`,
@@ -165,16 +180,18 @@ Validation: at least one input; `dateOfBirth` not in future; `goals` ≤ 500 cha
 
 ```
 PolicyDetail   {policyNumber, customerName, customerDateOfBirth, productCode, policyName, policyType, termMonths,
-                startDate, maturityDate, premiumFrequency, premiumAmount, sumInsured, totalPremium,
-                totalPaid, outstandingAmount, paidInstallments, totalInstallments, status}
-Installment    {installmentId, installmentNo, premiumPeriod ("2026-11"), dueDate, graceEndDate,
+                startDate, maturityDate, premiumFrequency, premiumAmount, sumInsured,
+                totalPremiumPayable, latePenalties, totalPremiumPaid, remainingPremium,
+                paidInstallments, totalInstallments, status: ACTIVE|MATURED,
+                premiumPaymentStatus: PENDING|PARTIALLY_PAID|OVERDUE|FULLY_PAID, fullyPaidOn (nullable)}
+Installment    {installmentId, installmentNumber, premiumPeriod ("2026-11"), dueDate, gracePeriodEndDate,
                 scheduledAmount, penaltyAmount, paidAmount, outstandingAmount, status, payable,
                 penaltyIfPaidToday}
 PaymentRequest {paymentMethod: UPI|NET_BANKING|CARD|CASH|CHEQUE, items: [{installmentId, amount}] (1..24)}
-PaymentReceipt {policyNumber, paymentDate, paymentMethod, totalPaid, totalPenalty, policyStatus,
-                policyOutstanding, lines: [{transactionReference, installmentNo, amountPaid, penaltyApplied,
+PaymentReceipt {policyNumber, paymentDate, paymentMethod, totalPaid, totalPenalty, premiumPaymentStatus,
+                remainingPremium, lines: [{transactionReference, installmentNumber, amountPaid, penaltyApplied,
                 installmentStatus, installmentOutstanding}]}
-PaymentHistoryEntry {transactionReference, installmentNo, premiumPeriod, paymentDate, amountPaid,
+PaymentHistoryEntry {transactionReference, installmentNumber, premiumPeriod, paymentDate, amountPaid,
                      penaltyAmount, paymentMethod}
 ```
 `penaltyIfPaidToday` is the penalty that *would* be added if paid today (0 when not late or already
@@ -190,7 +207,8 @@ Error codes: `INSTALLMENT_NOT_PAYABLE`, `INSTALLMENT_ALREADY_PAID` (409), `AMOUN
 ```
 PageResponse<T>    {content: T[], page, size, totalElements, totalPages}
 PolicySearchResult {policyNumber, customerName, dateOfBirth, policyName, policyType, startDate,
-                    maturityDate, premiumAmount, premiumFrequency, status, remainingPremium}
+                    maturityDate, totalPremiumPayable, premiumPaymentStatus, totalPremiumPaid,
+                    remainingPremium, latePenalties}
 ```
 Error code `INVALID_SEARCH_CRITERIA` (400 via problem detail with code).
 Note `/policies/search` must be mapped so it is not captured by `/policies/{policyNumber}`
@@ -252,8 +270,8 @@ only Payments and Search in the nav.
 
 | Profile | Purpose |
 |---|---|
-| `dev` (default) | Local Postgres, demo seed data, dev JWT secret default, debug logging |
-| `test` | `healthdekho_test` database, fixed secret, AI pointed at nothing (tests stub it) |
+| `dev` (default) | Local Postgres, `data.sql` (PDF §5.5 sample) + `demo-data.sql` (extras), dev JWT secret default, debug logging |
+| `test` | `healthdekho_test` database, same two seed files, fixed secret, AI pointed at nothing (tests stub it) |
 | `prod` | Every secret from env, schema only, no seed |
 
 Env vars: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_TTL`, `CORS_ORIGINS`, `AI_BASE_URL`,
@@ -274,5 +292,6 @@ database, extending `support.IntegrationTest` (fixed clock 25 Nov 2026, rolled b
 | 3 | Spring Boot SQL init instead of a migration tool | The spec fixes the stack; scripts are idempotent so restarts are safe. A migration tool is the first thing to add if the schema starts evolving. |
 | 4 | Ownership failures return 404, not 403 | Doesn't confirm that someone else's policy number exists. |
 | 5 | Payment status recomputed on read and on write | OVERDUE depends on today's date; no scheduler needed. |
+| 8 | Policy status (cover) separate from premium payment status | The PDF sample keeps a fully paid policy ACTIVE; FR-5 lists "Premium Payment Status" as its own column. |
 | 6 | Rule-based fallback for recommendations | Demo and tests work without an API key; the AI path is still the default when configured. |
 | 7 | Registration preview computed on the server | One implementation of the date and money maths, used by both the form and the save. |

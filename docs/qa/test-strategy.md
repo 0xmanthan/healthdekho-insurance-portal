@@ -20,10 +20,10 @@ each test rolled back. The AI model is never called in tests (`InsuranceAdvisor`
 | Fact | Value |
 |---|---|
 | Aarav (1001), DOB 1990-04-15, age 36 | holds HDP-2026-0001 = HD-TERM-001, monthly ₹1,250, 240 installments; #1 PAID, #2 PARTIALLY_PAID (500), rest PENDING |
-| Meera (1002), DOB 1985-09-22, age 41 | HDP-2026-0002 = HD-HEALTH-001 FULLY_PAID; HDP-2026-0003 = HD-SAV-001 quarterly ₹7,500, #1 PAID, #2 OVERDUE (grace ended 2026-10-15) |
+| Meera (1002), DOB 1985-09-22, age 41 | HDP-2026-0002 = HD-HEALTH-001, status ACTIVE, premium payment status FULLY_PAID (PDF sample); HDP-2026-0003 = HD-SAV-001 quarterly ₹7,500, #1 PAID, #2 OVERDUE (grace ended 2026-10-15) — from `demo-data.sql` |
 | Rohan (1003), DOB 2000-01-10, age 26 | no policies |
-| Staff | ops.desk@example.com |
-| Inactive product | HD-HEALTH-000 |
+| Staff | ops.desk@example.com (`demo-data.sql`) |
+| Products | 201–203 from the PDF sample (`data.sql`); 204–208 demo extras incl. inactive HD-HEALTH-000 (`demo-data.sql`) |
 | Passwords | customers `Demo@1234`, staff `Ops@1234` |
 
 ## Demo script (manual, end to end)
