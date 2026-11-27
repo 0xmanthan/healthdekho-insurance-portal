@@ -21,9 +21,23 @@ export default function InstallmentSchedule({ installments, amounts, errors, onT
   const isSelected = (installment) => installment.installmentId in amounts;
 
   const columns = [
+    { key: 'installmentNumber', header: 'Installment Number', numeric: true },
+    {
+      key: 'scheduledAmount',
+      header: 'Premium Amount',
+      numeric: true,
+      render: (i) => <Money value={i.scheduledAmount} />,
+    },
+    { key: 'dueDate', header: 'Due Date', render: (i) => <DateText value={i.dueDate} /> },
+    {
+      key: 'gracePeriodEndDate',
+      header: 'Grace Period End Date',
+      render: (i) => <DateText value={i.gracePeriodEndDate} />,
+    },
+    { key: 'status', header: 'Payment Status', render: (i) => <StatusBadge status={i.status} /> },
     {
       key: 'select',
-      header: 'Pay',
+      header: 'Payment Selection',
       render: (i) =>
         i.payable ? (
           <input
@@ -31,39 +45,13 @@ export default function InstallmentSchedule({ installments, amounts, errors, onT
             checked={isSelected(i)}
             onChange={() => onToggle(i)}
             disabled={disabled}
-            aria-label={`Select installment ${i.installmentNo}`}
+            aria-label={`Select installment ${i.installmentNumber}`}
           />
         ) : null,
     },
-    { key: 'installmentNo', header: 'No.', numeric: true },
-    { key: 'premiumPeriod', header: 'Period', render: (i) => formatPeriod(i.premiumPeriod) },
-    { key: 'dueDate', header: 'Due date', render: (i) => <DateText value={i.dueDate} /> },
-    { key: 'graceEndDate', header: 'Grace period ends', render: (i) => <DateText value={i.graceEndDate} /> },
-    { key: 'scheduledAmount', header: 'Premium', numeric: true, render: (i) => <Money value={i.scheduledAmount} /> },
-    {
-      key: 'penaltyAmount',
-      header: 'Penalty',
-      numeric: true,
-      render: (i) => (
-        <>
-          <Money value={i.penaltyAmount} />
-          {Number(i.penaltyIfPaidToday) > 0 && (
-            <span className="cell-note">+{formatMoney(i.penaltyIfPaidToday)} if paid today</span>
-          )}
-        </>
-      ),
-    },
-    { key: 'paidAmount', header: 'Paid', numeric: true, render: (i) => <Money value={i.paidAmount} /> },
-    {
-      key: 'outstandingAmount',
-      header: 'Outstanding',
-      numeric: true,
-      render: (i) => <Money value={i.outstandingAmount} />,
-    },
-    { key: 'status', header: 'Status', render: (i) => <StatusBadge status={i.status} /> },
     {
       key: 'amount',
-      header: 'Amount to pay',
+      header: 'Amount to Pay',
       numeric: true,
       render: (i) => {
         if (!isSelected(i)) return null;
@@ -77,7 +65,7 @@ export default function InstallmentSchedule({ installments, amounts, errors, onT
               value={amounts[i.installmentId]}
               onChange={(event) => onAmountChange(i.installmentId, event.target.value)}
               disabled={disabled}
-              aria-label={`Amount for installment ${i.installmentNo}`}
+              aria-label={`Amount for installment ${i.installmentNumber}`}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
             />
@@ -89,6 +77,27 @@ export default function InstallmentSchedule({ installments, amounts, errors, onT
           </div>
         );
       },
+    },
+    { key: 'premiumPeriod', header: 'Premium Period', render: (i) => formatPeriod(i.premiumPeriod) },
+    {
+      key: 'penaltyAmount',
+      header: 'Late Penalty',
+      numeric: true,
+      render: (i) => (
+        <>
+          <Money value={i.penaltyAmount} />
+          {Number(i.penaltyIfPaidToday) > 0 && (
+            <span className="cell-note">+{formatMoney(i.penaltyIfPaidToday)} if paid today</span>
+          )}
+        </>
+      ),
+    },
+    { key: 'paidAmount', header: 'Amount Paid', numeric: true, render: (i) => <Money value={i.paidAmount} /> },
+    {
+      key: 'outstandingAmount',
+      header: 'Outstanding Amount',
+      numeric: true,
+      render: (i) => <Money value={i.outstandingAmount} />,
     },
   ];
 

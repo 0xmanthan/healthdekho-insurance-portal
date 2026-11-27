@@ -1,5 +1,5 @@
 export const SEARCH_COMBINATIONS_MESSAGE =
-  'Search with one of these: policy number alone; customer name alone (at least 2 characters); or policy number with date of birth.';
+  'Search with one of these: Policy Identifier alone; Customer Name alone (at least 2 characters); or Policy Identifier with Date of Birth.';
 
 export const NAME_TOO_SHORT_MESSAGE = 'Enter at least 2 characters of the customer name.';
 

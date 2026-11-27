@@ -8,14 +8,14 @@ import StatusBadge from '../../components/StatusBadge';
 import { formatDate, formatMoney, humanize } from '../../utils/format';
 
 const LINE_COLUMNS = [
-  { key: 'transactionReference', header: 'Transaction reference' },
-  { key: 'installmentNo', header: 'Installment', numeric: true },
-  { key: 'amountPaid', header: 'Amount paid', numeric: true, render: (l) => <Money value={l.amountPaid} /> },
-  { key: 'penaltyApplied', header: 'Penalty applied', numeric: true, render: (l) => <Money value={l.penaltyApplied} /> },
-  { key: 'installmentStatus', header: 'Installment status', render: (l) => <StatusBadge status={l.installmentStatus} /> },
+  { key: 'transactionReference', header: 'Transaction Reference' },
+  { key: 'installmentNumber', header: 'Installment Number', numeric: true },
+  { key: 'amountPaid', header: 'Amount Paid', numeric: true, render: (l) => <Money value={l.amountPaid} /> },
+  { key: 'penaltyApplied', header: 'Penalty Applied', numeric: true, render: (l) => <Money value={l.penaltyApplied} /> },
+  { key: 'installmentStatus', header: 'Installment Status', render: (l) => <StatusBadge status={l.installmentStatus} /> },
   {
     key: 'installmentOutstanding',
-    header: 'Outstanding after payment',
+    header: 'Outstanding After Payment',
     numeric: true,
     render: (l) => <Money value={l.installmentOutstanding} />,
   },
@@ -40,13 +40,13 @@ export default function PaymentReceipt({ receipt, onClose }) {
       </Alert>
       <DetailList
         items={[
-          ['Policy number', receipt.policyNumber],
-          ['Payment date', <DateText value={receipt.paymentDate} />],
-          ['Payment method', humanize(receipt.paymentMethod)],
-          ['Total paid', <Money value={receipt.totalPaid} />],
-          ['Late penalties applied', <Money value={receipt.totalPenalty} />],
-          ['Policy outstanding', <Money value={receipt.policyOutstanding} />],
-          ['Policy status', <StatusBadge status={receipt.policyStatus} />],
+          ['Policy Identifier', receipt.policyNumber],
+          ['Payment Date', <DateText value={receipt.paymentDate} />],
+          ['Payment Method', humanize(receipt.paymentMethod)],
+          ['Total Paid', <Money value={receipt.totalPaid} />],
+          ['Late Penalties Applied', <Money value={receipt.totalPenalty} />],
+          ['Remaining Premium', <Money value={receipt.remainingPremium} />],
+          ['Premium Payment Status', <StatusBadge status={receipt.premiumPaymentStatus} />],
         ]}
       />
       <DataTable

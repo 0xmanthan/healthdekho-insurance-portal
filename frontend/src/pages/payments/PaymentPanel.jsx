@@ -17,9 +17,9 @@ import InstallmentSchedule from './InstallmentSchedule';
 const PAYMENT_METHODS = ['UPI', 'NET_BANKING', 'CARD', 'CASH', 'CHEQUE'];
 
 const REVIEW_COLUMNS = [
-  { key: 'no', header: 'Installment', numeric: true, render: (l) => l.installment.installmentNo },
-  { key: 'period', header: 'Period', render: (l) => formatPeriod(l.installment.premiumPeriod) },
-  { key: 'penalty', header: 'Late penalty added', numeric: true, render: (l) => <Money value={l.penalty} /> },
+  { key: 'no', header: 'Installment Number', numeric: true, render: (l) => l.installment.installmentNumber },
+  { key: 'period', header: 'Premium Period', render: (l) => formatPeriod(l.installment.premiumPeriod) },
+  { key: 'penalty', header: 'Late Penalty Added', numeric: true, render: (l) => <Money value={l.penalty} /> },
   { key: 'amount', header: 'Amount', numeric: true, render: (l) => <Money value={l.amount} /> },
 ];
 

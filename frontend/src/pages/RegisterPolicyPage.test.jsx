@@ -27,7 +27,7 @@ function previewFor(startDate, overrides = {}) {
     startDate,
     maturityDate: '2046-11-24',
     installmentCount: 240,
-    totalPremium: 300000,
+    totalPremiumPayable: 300000,
     ageAtStart: 41,
     eligible: true,
     ineligibilityReason: null,
@@ -47,11 +47,14 @@ describe('RegisterPolicyPage', () => {
     registerPolicy.mockResolvedValue({
       policyNumber: 'HDP-2026-0004',
       message: 'Policy registered successfully.',
-      policy: { policyName: PRODUCT.policyName, startDate: '2026-11-25', maturityDate: '2046-11-24', premiumAmount: 1250, premiumFrequency: 'MONTHLY', totalPremium: 300000 },
+      policy: { policyName: PRODUCT.policyName, startDate: '2026-11-25', maturityDate: '2046-11-24', premiumAmount: 1250, premiumFrequency: 'MONTHLY', totalPremiumPayable: 300000 },
     });
     openRegistration();
 
     expect(await screen.findByText('₹3,00,000.00')).toBeInTheDocument();
+    expect(screen.getByText('Total Premium Payable', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      '₹3,00,000.00',
+    );
     expect(getRegistrationPreview).toHaveBeenCalledWith('HD-TERM-002', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Register policy' }));
@@ -61,6 +64,32 @@ describe('RegisterPolicyPage', () => {
     );
     expect(await screen.findByText('HDP-2026-0004')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to dashboard' })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('labels the form with the FR-3 A field names', async () => {
+    getRegistrationPreview.mockImplementation((code, startDate) => Promise.resolve(previewFor(startDate)));
+    openRegistration();
+    await screen.findByText('₹3,00,000.00');
+
+    const labels = screen.getAllByRole('term').map((term) => term.textContent);
+    const required = [
+      'Customer Name',
+      'Date of Birth',
+      'Contact Information',
+      'Policy Type',
+      'Policy Name',
+      'Policy Term',
+      'Premium Payment Frequency',
+      'Premium Amount',
+      'Sum Insured',
+      'Policy Maturity Date',
+      'Total Premium Payable',
+    ];
+    expect(labels.filter((label) => required.includes(label))).toEqual(required);
+    expect(screen.getByLabelText('Policy Start Date')).toHaveAttribute('type', 'date');
+    expect(screen.getByText('Contact Information', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      'meera@example.com9800000002',
+    );
   });
 
   it('disables registration when the customer is not eligible', async () => {

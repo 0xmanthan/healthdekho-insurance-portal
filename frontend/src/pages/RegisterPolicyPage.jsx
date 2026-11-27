@@ -15,9 +15,9 @@ import { formatDate, formatTerm, humanize } from '../utils/format';
 const START_WINDOW_DAYS = 90;
 
 function startDateError(value, earliest, latest) {
-  if (!isIsoDate(value)) return 'Enter a start date.';
-  if (value < earliest) return 'Start date cannot be before today.';
-  if (value > latest) return `Start date must be on or before ${formatDate(latest)}.`;
+  if (!isIsoDate(value)) return 'Enter a policy start date.';
+  if (value < earliest) return 'Policy start date cannot be before today.';
+  if (value > latest) return `Policy start date must be on or before ${formatDate(latest)}.`;
   return null;
 }
 
@@ -36,15 +36,15 @@ function RegistrationSuccess({ result }) {
         <p>{result.message}</p>
       </Alert>
       <p className="policy-number">
-        Policy number <strong>{result.policyNumber}</strong>
+        Policy Identifier <strong>{result.policyNumber}</strong>
       </p>
       <DetailList
         items={[
-          ['Policy name', policy.policyName],
-          ['Start date', <DateText value={policy.startDate} />],
-          ['Maturity date', <DateText value={policy.maturityDate} />],
-          ['Premium', <><Money value={policy.premiumAmount} /> {humanize(policy.premiumFrequency).toLowerCase()}</>],
-          ['Total premium', <Money value={policy.totalPremium} />],
+          ['Policy Name', policy.policyName],
+          ['Policy Start Date', <DateText value={policy.startDate} />],
+          ['Policy Maturity Date', <DateText value={policy.maturityDate} />],
+          ['Premium Amount', <><Money value={policy.premiumAmount} /> {humanize(policy.premiumFrequency).toLowerCase()}</>],
+          ['Total Premium Payable', <Money value={policy.totalPremiumPayable} />],
         ]}
       />
       <div className="actions">
@@ -138,7 +138,7 @@ export default function RegisterPolicyPage() {
     <>
       <div className="page-header">
         <h1>Register a policy</h1>
-        <p className="muted">Check your details and the product, choose a start date, then register.</p>
+        <p className="muted">Check your details and the product, choose a policy start date, then register.</p>
       </div>
 
       <div className="columns">
@@ -146,10 +146,15 @@ export default function RegisterPolicyPage() {
           <h2 id="customer-heading">Your details</h2>
           <DetailList
             items={[
-              ['Name', customer.fullName],
-              ['Date of birth', <DateText value={customer.dateOfBirth} />],
-              ['Email', customer.email],
-              ['Phone', customer.phone || '—'],
+              ['Customer Name', customer.fullName],
+              ['Date of Birth', <DateText value={customer.dateOfBirth} />],
+              [
+                'Contact Information',
+                <span className="value-stack">
+                  <span>{customer.email}</span>
+                  {customer.phone && <span>{customer.phone}</span>}
+                </span>,
+              ],
             ]}
           />
         </section>
@@ -158,26 +163,26 @@ export default function RegisterPolicyPage() {
           <h2 id="product-heading">Product</h2>
           <DetailList
             items={[
-              ['Policy name', product.policyName],
-              ['Product code', product.productCode],
-              ['Policy type', humanize(product.policyType)],
-              ['Term', formatTerm(product.termMonths)],
-              ['Premium frequency', humanize(product.premiumFrequency)],
-              ['Premium amount', <Money value={product.premiumAmount} />],
-              ['Sum insured', <Money value={product.sumInsured} />],
-              ['Entry age', `${product.minEntryAge} to ${product.maxEntryAge} years`],
+              ['Policy Type', humanize(product.policyType)],
+              ['Policy Name', product.policyName],
+              ['Policy Term', formatTerm(product.termMonths)],
+              ['Premium Payment Frequency', humanize(product.premiumFrequency)],
+              ['Premium Amount', <Money value={product.premiumAmount} />],
+              ['Sum Insured', <Money value={product.sumInsured} />],
+              ['Product Code', product.productCode],
+              ['Entry Age', `${product.minEntryAge} to ${product.maxEntryAge} years`],
             ]}
           />
         </section>
       </div>
 
       <section className="panel" aria-labelledby="dates-heading">
-        <h2 id="dates-heading">Start date and premium</h2>
+        <h2 id="dates-heading">Policy dates and premium</h2>
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-grid">
             <Field
               id="startDate"
-              label="Start date"
+              label="Policy Start Date"
               error={dateError}
               hint={`Between ${formatDate(earliest)} and ${formatDate(latest)}.`}
             >
@@ -201,10 +206,10 @@ export default function RegisterPolicyPage() {
             <>
               <DetailList
                 items={[
-                  ['Maturity date', <DateText value={preview.maturityDate} />],
-                  ['Number of installments', preview.installmentCount],
-                  ['Total premium payable', <Money value={preview.totalPremium} />],
-                  ['Age at start date', preview.ageAtStart],
+                  ['Policy Maturity Date', <DateText value={preview.maturityDate} />],
+                  ['Total Premium Payable', <Money value={preview.totalPremiumPayable} />],
+                  ['Number of Installments', preview.installmentCount],
+                  ['Age at Start Date', preview.ageAtStart],
                 ]}
               />
               {preview.eligible ? (

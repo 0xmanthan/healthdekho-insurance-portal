@@ -14,31 +14,31 @@ import { formatTerm, humanize } from '../utils/format';
 const POLICY_COLUMNS = [
   {
     key: 'policyNumber',
-    header: 'Policy number',
+    header: 'Policy Identifier',
     render: (p) => <Link to={`/payments?policy=${encodeURIComponent(p.policyNumber)}`}>{p.policyNumber}</Link>,
   },
-  { key: 'policyName', header: 'Policy name' },
-  { key: 'policyType', header: 'Type', render: (p) => humanize(p.policyType) },
-  { key: 'termMonths', header: 'Term', render: (p) => formatTerm(p.termMonths) },
-  { key: 'startDate', header: 'Start date', render: (p) => <DateText value={p.startDate} /> },
-  { key: 'maturityDate', header: 'Maturity date', render: (p) => <DateText value={p.maturityDate} /> },
-  { key: 'premiumFrequency', header: 'Frequency', render: (p) => humanize(p.premiumFrequency) },
-  { key: 'premiumAmount', header: 'Premium', numeric: true, render: (p) => <Money value={p.premiumAmount} /> },
-  { key: 'sumInsured', header: 'Sum insured', numeric: true, render: (p) => <Money value={p.sumInsured} /> },
-  { key: 'status', header: 'Status', render: (p) => <StatusBadge status={p.status} /> },
+  { key: 'policyName', header: 'Policy Name' },
+  { key: 'policyType', header: 'Policy Type', render: (p) => humanize(p.policyType) },
+  { key: 'termMonths', header: 'Policy Term', render: (p) => formatTerm(p.termMonths) },
+  { key: 'startDate', header: 'Policy Start Date', render: (p) => <DateText value={p.startDate} /> },
+  { key: 'maturityDate', header: 'Policy Maturity Date', render: (p) => <DateText value={p.maturityDate} /> },
+  { key: 'premiumFrequency', header: 'Premium Frequency', render: (p) => humanize(p.premiumFrequency) },
+  { key: 'premiumAmount', header: 'Premium Amount', numeric: true, render: (p) => <Money value={p.premiumAmount} /> },
+  { key: 'sumInsured', header: 'Sum Insured', numeric: true, render: (p) => <Money value={p.sumInsured} /> },
+  { key: 'status', header: 'Policy Status', render: (p) => <StatusBadge status={p.status} /> },
 ];
 
 const PRODUCT_COLUMNS = [
-  { key: 'productCode', header: 'Product code' },
-  { key: 'policyName', header: 'Policy name' },
-  { key: 'policyType', header: 'Type', render: (p) => humanize(p.policyType) },
-  { key: 'termMonths', header: 'Term', render: (p) => formatTerm(p.termMonths) },
-  { key: 'sumInsured', header: 'Sum insured', numeric: true, render: (p) => <Money value={p.sumInsured} /> },
-  { key: 'premiumFrequency', header: 'Frequency', render: (p) => humanize(p.premiumFrequency) },
-  { key: 'premiumAmount', header: 'Premium', numeric: true, render: (p) => <Money value={p.premiumAmount} /> },
+  { key: 'productCode', header: 'Product Code' },
+  { key: 'policyName', header: 'Policy Name' },
+  { key: 'policyType', header: 'Policy Type', render: (p) => humanize(p.policyType) },
+  { key: 'termMonths', header: 'Policy Term', render: (p) => formatTerm(p.termMonths) },
+  { key: 'sumInsured', header: 'Sum Insured', numeric: true, render: (p) => <Money value={p.sumInsured} /> },
+  { key: 'premiumFrequency', header: 'Premium Frequency', render: (p) => humanize(p.premiumFrequency) },
+  { key: 'premiumAmount', header: 'Premium Amount', numeric: true, render: (p) => <Money value={p.premiumAmount} /> },
   {
     key: 'register',
-    header: <span className="visually-hidden">Action</span>,
+    header: 'Action',
     render: (p) => (
       <Link
         className="button button--primary button--small"

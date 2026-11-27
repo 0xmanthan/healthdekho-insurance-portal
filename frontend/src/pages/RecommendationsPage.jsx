@@ -20,18 +20,18 @@ const RULE_BASED_TEXT =
 
 const COLUMNS = [
   { key: 'rank', header: 'Rank', numeric: true },
-  { key: 'productCode', header: 'Product code' },
-  { key: 'policyName', header: 'Policy name' },
-  { key: 'policyType', header: 'Type', render: (i) => humanize(i.policyType) },
-  { key: 'termMonths', header: 'Term', render: (i) => formatTerm(i.termMonths) },
-  { key: 'sumInsured', header: 'Sum insured', numeric: true, render: (i) => <Money value={i.sumInsured} /> },
-  { key: 'premiumFrequency', header: 'Frequency', render: (i) => humanize(i.premiumFrequency) },
-  { key: 'premiumAmount', header: 'Premium', numeric: true, render: (i) => <Money value={i.premiumAmount} /> },
-  { key: 'reason', header: 'Why it fits', render: (i) => <span className="cell-text">{i.reason}</span> },
+  { key: 'productCode', header: 'Product Code' },
+  { key: 'policyName', header: 'Policy Name' },
+  { key: 'policyType', header: 'Policy Type', render: (i) => humanize(i.policyType) },
+  { key: 'termMonths', header: 'Policy Term', render: (i) => formatTerm(i.termMonths) },
+  { key: 'sumInsured', header: 'Sum Insured', numeric: true, render: (i) => <Money value={i.sumInsured} /> },
+  { key: 'premiumFrequency', header: 'Premium Frequency', render: (i) => humanize(i.premiumFrequency) },
+  { key: 'premiumAmount', header: 'Premium Amount', numeric: true, render: (i) => <Money value={i.premiumAmount} /> },
+  { key: 'reason', header: 'Recommendation Reason', render: (i) => <span className="cell-text">{i.reason}</span> },
   { key: 'suitability', header: 'Suitability', render: (i) => humanize(i.suitability) },
   {
     key: 'register',
-    header: <span className="visually-hidden">Action</span>,
+    header: 'Action',
     render: (i) => (
       <Link
         className="button button--primary button--small"

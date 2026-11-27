@@ -26,18 +26,21 @@ const POLICY = {
   premiumFrequency: 'QUARTERLY',
   premiumAmount: 7500,
   sumInsured: 500000,
-  totalPremium: 300000,
-  totalPaid: 7500,
-  outstandingAmount: 292500,
+  totalPremiumPayable: 300000,
+  latePenalties: 0,
+  totalPremiumPaid: 7500,
+  remainingPremium: 292500,
   paidInstallments: 1,
   totalInstallments: 40,
   status: 'ACTIVE',
+  premiumPaymentStatus: 'OVERDUE',
+  fullyPaidOn: null,
 };
 
 function installment(no, overrides) {
   return {
     installmentId: 30 + no,
-    installmentNo: no,
+    installmentNumber: no,
     scheduledAmount: 7500,
     penaltyAmount: 0,
     paidAmount: 0,
@@ -51,15 +54,15 @@ function installment(no, overrides) {
 
 const INSTALLMENTS = [
   installment(1, {
-    premiumPeriod: '2026-06', dueDate: '2026-06-15', graceEndDate: '2026-07-15',
+    premiumPeriod: '2026-06', dueDate: '2026-06-15', gracePeriodEndDate: '2026-07-15',
     paidAmount: 7500, outstandingAmount: 0, status: 'PAID',
   }),
   installment(2, {
-    premiumPeriod: '2026-09', dueDate: '2026-09-15', graceEndDate: '2026-10-15',
+    premiumPeriod: '2026-09', dueDate: '2026-09-15', gracePeriodEndDate: '2026-10-15',
     status: 'OVERDUE', payable: true, penaltyIfPaidToday: 750,
   }),
-  installment(3, { premiumPeriod: '2026-12', dueDate: '2026-12-15', graceEndDate: '2027-01-15', payable: true }),
-  installment(4, { premiumPeriod: '2027-03', dueDate: '2027-03-15', graceEndDate: '2027-04-15' }),
+  installment(3, { premiumPeriod: '2026-12', dueDate: '2026-12-15', gracePeriodEndDate: '2027-01-15', payable: true }),
+  installment(4, { premiumPeriod: '2027-03', dueDate: '2027-03-15', gracePeriodEndDate: '2027-04-15' }),
 ];
 
 const RECEIPT = {
@@ -68,11 +71,11 @@ const RECEIPT = {
   paymentMethod: 'UPI',
   totalPaid: 9250,
   totalPenalty: 750,
-  policyStatus: 'ACTIVE',
-  policyOutstanding: 284000,
+  premiumPaymentStatus: 'PARTIALLY_PAID',
+  remainingPremium: 284000,
   lines: [
-    { transactionReference: 'TXN-HD-000101', installmentNo: 2, amountPaid: 8250, penaltyApplied: 750, installmentStatus: 'PAID', installmentOutstanding: 0 },
-    { transactionReference: 'TXN-HD-000102', installmentNo: 3, amountPaid: 1000, penaltyApplied: 0, installmentStatus: 'PARTIALLY_PAID', installmentOutstanding: 6500 },
+    { transactionReference: 'TXN-HD-000101', installmentNumber: 2, amountPaid: 8250, penaltyApplied: 750, installmentStatus: 'PAID', installmentOutstanding: 0 },
+    { transactionReference: 'TXN-HD-000102', installmentNumber: 3, amountPaid: 1000, penaltyApplied: 0, installmentStatus: 'PARTIALLY_PAID', installmentOutstanding: 6500 },
   ],
 };
 
@@ -93,12 +96,32 @@ describe('PremiumPaymentsPage', () => {
     await openSchedule();
 
     expect(getPolicy).toHaveBeenCalledWith('HDP-2026-0003');
+    expect(screen.getByLabelText('Policy Identifier')).toHaveValue('HDP-2026-0003');
     expect(screen.getByText('1 of 40')).toBeInTheDocument();
     expect(screen.queryByLabelText('Select installment 1')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Select installment 2')).toBeInTheDocument();
     expect(screen.getByLabelText('Select installment 3')).toBeInTheDocument();
     expect(screen.queryByLabelText('Select installment 4')).not.toBeInTheDocument();
     expect(screen.getByText('+₹750.00 if paid today')).toBeInTheDocument();
+  });
+
+  it('labels the schedule columns with the FR-4 B names in order', async () => {
+    await openSchedule();
+
+    const schedule = screen.getByRole('table', { name: 'Premium schedule' });
+    const headers = within(schedule)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers.slice(0, 6)).toEqual([
+      'Installment Number',
+      'Premium Amount',
+      'Due Date',
+      'Grace Period End Date',
+      'Payment Status',
+      'Payment Selection',
+    ]);
+    const firstRow = within(schedule).getAllByRole('row')[1];
+    expect(within(firstRow).getByText('15 Jul 2026')).toBeInTheDocument();
   });
 
   it('totals the selection and shows the late penalty before paying', async () => {
@@ -163,6 +186,8 @@ describe('PremiumPaymentsPage', () => {
     const receipt = await screen.findByRole('region', { name: 'Payment receipt' });
     expect(within(receipt).getByText('TXN-HD-000101')).toBeInTheDocument();
     expect(within(receipt).getByText('Payment of ₹9,250.00 recorded on 25 Nov 2026.')).toBeInTheDocument();
+    expect(within(receipt).getByText('Remaining Premium').closest('div')).toHaveTextContent('₹2,84,000.00');
+    expect(within(receipt).getByText('Premium Payment Status').closest('div')).toHaveTextContent('Partially paid');
     expect(getInstallments).toHaveBeenCalledTimes(2);
   });
 });

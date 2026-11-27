@@ -5,6 +5,7 @@ const TONES = {
   FULLY_PAID: 'paid',
   PARTIALLY_PAID: 'partial',
   OVERDUE: 'overdue',
+  PENDING: 'neutral',
 };
 
 export default function StatusBadge({ status }) {

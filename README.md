@@ -7,7 +7,8 @@ policy, pay premiums, and search policies.
 
 | | |
 |---|---|
-| Requirements | [docs/prd.md](docs/prd.md) (acceptance criteria and the decisions taken where the source document had gaps) |
+| Source requirements | [docs/requirements/HealthDekho_Insurance_Management_System.pdf](docs/requirements/HealthDekho_Insurance_Management_System.pdf) (the only source of truth) |
+| Requirements | [docs/prd.md](docs/prd.md) (PRD v2: acceptance criteria, decisions where the PDF is incomplete) and [docs/change-analysis-v2.md](docs/change-analysis-v2.md) |
 | Design | [docs/architecture.md](docs/architecture.md) (schema, API contract, business formulas, AI design) |
 | Delivery | [docs/bmad-workflow.md](docs/bmad-workflow.md), [docs/stories/](docs/stories), [docs/qa/](docs/qa) |
 
@@ -37,12 +38,16 @@ npm run dev
 
 ### Demo accounts
 
+`data.sql` loads exactly the sample data from section 5.5 of the requirements (Aarav, Meera, Rohan, three
+products, two policies). The dev and test profiles also load `demo-data.sql`: more products, an operations
+user and an older policy with an overdue installment, so every feature can be shown. Production loads neither.
+
 | Who | Email | Password | Has |
 |---|---|---|---|
 | Customer | aarav.sharma@example.com | Demo@1234 | Term policy, one installment part-paid |
-| Customer | meera.iyer@example.com | Demo@1234 | A paid-up health policy and a savings policy with an **overdue** installment (shows the 10% penalty) |
+| Customer | meera.iyer@example.com | Demo@1234 | A fully paid health policy and (demo data) a savings policy with an **overdue** installment that shows the 10% penalty |
 | Customer | rohan.verma@example.com | Demo@1234 | No policies yet: good for discovery, recommendations and registration |
-| Operations staff | ops.desk@example.com | Ops@1234 | Can look up and take payments on any policy |
+| Operations staff (demo data) | ops.desk@example.com | Ops@1234 | Can look up and take payments on any policy |
 
 ## AI configuration
 

@@ -6,6 +6,7 @@ import DataTable from '../components/DataTable';
 import DateText from '../components/DateText';
 import ErrorAlert from '../components/ErrorAlert';
 import Field from '../components/Field';
+import LatePenaltyNote from '../components/LatePenaltyNote';
 import Money from '../components/Money';
 import Pager from '../components/Pager';
 import Spinner from '../components/Spinner';
@@ -20,21 +21,40 @@ const EMPTY_FORM = { policyNumber: '', customerName: '', dateOfBirth: '' };
 const COLUMNS = [
   {
     key: 'policyNumber',
-    header: 'Policy number',
+    header: 'Policy Identifier',
     render: (r) => <Link to={`/payments?policy=${encodeURIComponent(r.policyNumber)}`}>{r.policyNumber}</Link>,
   },
-  { key: 'customerName', header: 'Customer name' },
-  { key: 'dateOfBirth', header: 'Date of birth', render: (r) => <DateText value={r.dateOfBirth} /> },
-  { key: 'policyName', header: 'Policy name' },
-  { key: 'policyType', header: 'Type', render: (r) => humanize(r.policyType) },
-  { key: 'startDate', header: 'Start date', render: (r) => <DateText value={r.startDate} /> },
-  { key: 'maturityDate', header: 'Maturity date', render: (r) => <DateText value={r.maturityDate} /> },
-  { key: 'premiumAmount', header: 'Premium', numeric: true, render: (r) => <Money value={r.premiumAmount} /> },
-  { key: 'premiumFrequency', header: 'Frequency', render: (r) => humanize(r.premiumFrequency) },
-  { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+  { key: 'customerName', header: 'Customer Name' },
+  { key: 'dateOfBirth', header: 'Date of Birth', render: (r) => <DateText value={r.dateOfBirth} /> },
+  { key: 'policyName', header: 'Policy Name' },
+  { key: 'policyType', header: 'Policy Type', render: (r) => humanize(r.policyType) },
+  { key: 'startDate', header: 'Policy Start Date', render: (r) => <DateText value={r.startDate} /> },
+  { key: 'maturityDate', header: 'Policy Maturity Date', render: (r) => <DateText value={r.maturityDate} /> },
+  {
+    key: 'totalPremiumPayable',
+    header: 'Total Premium Payable',
+    numeric: true,
+    render: (r) => (
+      <>
+        <Money value={r.totalPremiumPayable} />
+        <LatePenaltyNote amount={r.latePenalties} />
+      </>
+    ),
+  },
+  {
+    key: 'premiumPaymentStatus',
+    header: 'Premium Payment Status',
+    render: (r) => <StatusBadge status={r.premiumPaymentStatus} />,
+  },
+  {
+    key: 'totalPremiumPaid',
+    header: 'Total Premium Paid',
+    numeric: true,
+    render: (r) => <Money value={r.totalPremiumPaid} />,
+  },
   {
     key: 'remainingPremium',
-    header: 'Remaining premium',
+    header: 'Remaining Premium',
     numeric: true,
     render: (r) => <Money value={r.remainingPremium} />,
   },
@@ -93,7 +113,7 @@ export default function PolicySearchPage() {
       <div className="page-header">
         <h1>Policy search</h1>
         <p className="muted">
-          Search by policy number, by customer name, or by policy number with the customer&rsquo;s date of birth.
+          Search by Policy Identifier, by Customer Name, or by Policy Identifier with the customer&rsquo;s Date of Birth.
         </p>
       </div>
 
@@ -108,13 +128,13 @@ export default function PolicySearchPage() {
         )}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-grid">
-            <Field id="searchPolicyNumber" label="Policy number" hint="For example HDP-2026-0001.">
-              <input type="text" autoComplete="off" value={form.policyNumber} onChange={update('policyNumber')} />
-            </Field>
-            <Field id="searchCustomerName" label="Customer name" hint="Part of the name is enough, at least 2 characters.">
+            <Field id="searchCustomerName" label="Customer Name" hint="Part of the name is enough, at least 2 characters.">
               <input type="text" autoComplete="off" value={form.customerName} onChange={update('customerName')} />
             </Field>
-            <Field id="searchDateOfBirth" label="Date of birth" hint="Use together with a policy number.">
+            <Field id="searchPolicyNumber" label="Policy Identifier" hint="For example HDP-2026-0001.">
+              <input type="text" autoComplete="off" value={form.policyNumber} onChange={update('policyNumber')} />
+            </Field>
+            <Field id="searchDateOfBirth" label="Date of Birth" hint="Use together with a Policy Identifier.">
               <input type="date" value={form.dateOfBirth} onChange={update('dateOfBirth')} />
             </Field>
           </div>
