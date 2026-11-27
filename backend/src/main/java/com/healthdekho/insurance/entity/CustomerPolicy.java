@@ -68,7 +68,7 @@ public class CustomerPolicy {
     @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
     private BigDecimal sumInsured;
 
-    /** The contract total at registration. Late penalties come on top of it (see PremiumTotals). */
+    /** The contract total at registration (PDF: premium × installments). Late penalties are tracked per installment. */
     @Column(name = "total_premium_payable", nullable = false, precision = 19, scale = 2)
     private BigDecimal totalPremiumPayable;
 

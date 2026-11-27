@@ -15,7 +15,7 @@ const POLICY = {
   premiumFrequency: 'QUARTERLY',
   premiumAmount: 7500,
   sumInsured: 500000,
-  totalPremiumPayable: 300750,
+  totalPremiumPayable: 300000,
   latePenalties: 750,
   totalPremiumPaid: 15750,
   remainingPremium: 285000,
@@ -45,7 +45,7 @@ describe('PolicyDetailsCard', () => {
       'Total Premium Paid',
       'Total Remaining Premium Amount',
     ]);
-    expect(valueOf('Total Premium Payable')).toHaveTextContent('₹3,00,750.00includes ₹750.00 late penalties');
+    expect(valueOf('Total Premium Payable')).toHaveTextContent('₹3,00,000.00plus ₹750.00 late penalties');
     expect(valueOf('Total Premium Paid')).toHaveTextContent('₹15,750.00');
     expect(valueOf('Total Remaining Premium Amount')).toHaveTextContent('₹2,85,000.00');
     expect(screen.getByText('Partially paid')).toHaveClass('badge--partial');

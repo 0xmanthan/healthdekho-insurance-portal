@@ -131,7 +131,7 @@ class PolicySearchApiTest extends IntegrationTest {
         mvc.perform(get(SEARCH).param("dateOfBirth", "1990-04-15").header("Authorization", bearer(OPS)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_SEARCH_CRITERIA"))
-                .andExpect(jsonPath("$.detail").value(containsString("policy number")));
+                .andExpect(jsonPath("$.detail").value(containsString("Policy Identifier")));
     }
 
     @Test

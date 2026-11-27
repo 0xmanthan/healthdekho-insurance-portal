@@ -145,10 +145,10 @@ class PremiumPaymentApiTest extends IntegrationTest {
         pay(meera, MEERA_SAVINGS, Map.of(installmentId(3003, 2), "8250.00"))
                 .andExpect(status().isCreated());
 
-        // the 750.00 penalty is payable as well as paid, so payable - paid = remaining (AC-4A.2)
+        // payable is the contract total; the 750.00 penalty is its own line: payable + penalties - paid = remaining (AC-4A.2)
         mvc.perform(get("/api/policies/" + MEERA_SAVINGS).header("Authorization", meera))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalPremiumPayable").value(300750.00))
+                .andExpect(jsonPath("$.totalPremiumPayable").value(300000.00))
                 .andExpect(jsonPath("$.latePenalties").value(750.00))
                 .andExpect(jsonPath("$.totalPremiumPaid").value(15750.00))
                 .andExpect(jsonPath("$.remainingPremium").value(285000.00))

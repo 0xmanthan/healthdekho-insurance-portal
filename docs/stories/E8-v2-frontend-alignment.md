@@ -1,6 +1,6 @@
 # E8 Front-end alignment with requirements v2
 
-**Status:** Review · **Owner:** Dev agent "frontend-v2" · **Source:** PDF v2 · **PRD:** AC-1B.*, AC-1D.6, AC-3A.4, AC-4A.*, AC-4B.1, AC-5B.*, NFR-9
+**Status:** Done · **Owner:** Dev agent "frontend-v2" · **Source:** PDF v2 · **PRD:** AC-1B.*, AC-1D.6, AC-3A.4, AC-4A.*, AC-4B.1, AC-5B.*, NFR-9
 **Why:** [change-analysis-v2.md](../change-analysis-v2.md) D-5, D-6, D-7, D-8.
 
 ## Tasks
@@ -79,4 +79,8 @@ the payments test checks the "Policy Identifier" lookup field. `npm run build` O
 - Recommendation request keeps `preferredTermYears` (E7 task 7, architecture §6).
 
 ## QA results
-_(QA fills in)_
+**Gate: PASS, 27 Nov 2026.** Full report: [qa-report-v2.md](../qa/qa-report-v2.md).
+- `npm test`: 53 tests in 12 files, all passed.
+- UI labels match the PDF names and order for FR-1 B (10), FR-1 D (10, plus Rank), FR-3 A (12), FR-4 A (9), FR-4 B (6), FR-5 A (3)
+  and FR-5 B (11). Every field the UI reads exists in the v2 API; no v1 names remain.
+- The only open point, QA2-2 ("Total Premium Payable" meaning), sits in the API contract, not in this story.

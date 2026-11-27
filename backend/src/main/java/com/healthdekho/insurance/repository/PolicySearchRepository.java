@@ -3,6 +3,7 @@ package com.healthdekho.insurance.repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,30 +18,20 @@ import com.healthdekho.insurance.entity.CustomerPolicy;
  */
 public interface PolicySearchRepository extends Repository<CustomerPolicy, Long> {
 
-    @Query(value = """
+    @Query("""
             select p from CustomerPolicy p join fetch p.customer c join fetch p.product
             where p.policyNumber = :policyNumber
               and (:customerId is null or c.id = :customerId)
-            """,
-            countQuery = """
-            select count(p) from CustomerPolicy p join p.customer c
-            where p.policyNumber = :policyNumber
-              and (:customerId is null or c.id = :customerId)
             """)
-    Page<CustomerPolicy> findByPolicyNumber(String policyNumber, Long customerId, Pageable pageable);
+    Optional<CustomerPolicy> findOneByPolicyNumber(String policyNumber, Long customerId);
 
-    @Query(value = """
+    @Query("""
             select p from CustomerPolicy p join fetch p.customer c join fetch p.product
             where p.policyNumber = :policyNumber and c.dateOfBirth = :dateOfBirth
               and (:customerId is null or c.id = :customerId)
-            """,
-            countQuery = """
-            select count(p) from CustomerPolicy p join p.customer c
-            where p.policyNumber = :policyNumber and c.dateOfBirth = :dateOfBirth
-              and (:customerId is null or c.id = :customerId)
             """)
-    Page<CustomerPolicy> findByPolicyNumberAndDateOfBirth(String policyNumber, LocalDate dateOfBirth,
-                                                          Long customerId, Pageable pageable);
+    Optional<CustomerPolicy> findOneByPolicyNumberAndDateOfBirth(String policyNumber, LocalDate dateOfBirth,
+                                                                 Long customerId);
 
     @Query(value = """
             select p from CustomerPolicy p join fetch p.customer c join fetch p.product

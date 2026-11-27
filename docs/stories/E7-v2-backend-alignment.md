@@ -1,6 +1,6 @@
 # E7 Backend alignment with requirements v2
 
-**Status:** Review · **Owner:** Dev agent "backend-v2" · **Source:** PDF v2 · **PRD:** FR-1 E, AC-4A.*, AC-4C.10, AC-5B.*, AC-5C.3, NFR-10, A-6, A-16, A-17
+**Status:** Done · **Owner:** Dev agent "backend-v2" · **Source:** PDF v2 · **PRD:** FR-1 E, AC-4A.*, AC-4C.10, AC-5B.*, AC-5C.3, NFR-10, A-6, A-16, A-17
 **Why:** [change-analysis-v2.md](../change-analysis-v2.md) D-3, D-5 … D-10.
 
 ## Tasks
@@ -145,4 +145,10 @@ Backend only (`backend/**`) plus this story file. Update all affected tests; add
   3002 FULLY_PAID asserted), `RecommendationApiTest.preferredTermIsStoredAsTextLikeTheSpecSample`.
 
 ## QA results
-_(QA fills in)_
+**Gate: CONCERNS (non-blocking), 27 Nov 2026.** Full report: [qa-report-v2.md](../qa/qa-report-v2.md).
+- `mvn -q test`: 149 tests, 0 failures. Live: seed matches PDF §5.5 row by row; 3002 ACTIVE + FULLY_PAID; late partial payment on
+  HDP-2026-0003 reconciles in lookup and search (300750 / 8500 / 292250, then 300750 / 23250 / 277500); fully paid and the duplicate,
+  over-payment and concurrency rules all hold.
+- QA2-1 (Low): FR-5 D `Optional` is not in the FR-5 search path; the Java 21 table's FR-5 row cites FR-4 code.
+- QA2-2 (Low): "Total Premium Payable" includes penalties in FR-4 A / FR-5 B but not on the dashboard or in the DB column (A-17 vs PDF
+  FR-3 A / FR-5 B). Needs product-owner sign-off or a rename.

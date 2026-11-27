@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 class PremiumTotalsTest {
 
     @Test
-    void latePenaltiesAreAddedToWhatIsPayableSoTheTotalsReconcile() {
+    void payableStaysTheContractTotalAndPenaltiesAreAddedToWhatRemains() {
         // Meera's 3003 after paying the overdue installment: 7,500 on time, then 7,500 + 750 penalty
         PremiumTotals totals = PremiumTotals.of(new BigDecimal("300000.00"), new BigDecimal("750"),
                 new BigDecimal("15750"));
 
-        assertThat(totals.totalPremiumPayable()).isEqualTo(new BigDecimal("300750.00"));
+        assertThat(totals.totalPremiumPayable()).isEqualTo(new BigDecimal("300000.00"));
         assertThat(totals.latePenalties()).isEqualTo(new BigDecimal("750.00"));
         assertThat(totals.totalPremiumPaid()).isEqualTo(new BigDecimal("15750.00"));
         assertThat(totals.remainingPremium()).isEqualTo(new BigDecimal("285000.00"));

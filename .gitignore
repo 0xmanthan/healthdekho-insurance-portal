@@ -15,3 +15,6 @@ frontend/coverage/
 # agent worktrees
 .claude/
 *.log
+
+# release archive
+project.zip

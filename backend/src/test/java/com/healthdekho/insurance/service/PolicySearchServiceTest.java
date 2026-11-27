@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.LocalDate;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,11 +52,11 @@ class PolicySearchServiceTest {
 
     @Test
     void policyNumberAloneSearchesByNumber() {
-        when(repository.findByPolicyNumber(any(), any(), any())).thenReturn(Page.empty());
+        when(repository.findOneByPolicyNumber(any(), any())).thenReturn(Optional.empty());
 
         service.search(new PolicySearchCriteria(" hdp-2026-0001 ", null, null), 0, 10, STAFF);
 
-        verify(repository).findByPolicyNumber(eq("HDP-2026-0001"), isNull(), any());
+        verify(repository).findOneByPolicyNumber(eq("HDP-2026-0001"), isNull());
     }
 
     @Test
@@ -68,11 +70,11 @@ class PolicySearchServiceTest {
 
     @Test
     void policyNumberWithDateOfBirthSearchesByBoth() {
-        when(repository.findByPolicyNumberAndDateOfBirth(any(), any(), any(), any())).thenReturn(Page.empty());
+        when(repository.findOneByPolicyNumberAndDateOfBirth(any(), any(), any())).thenReturn(Optional.empty());
 
         service.search(new PolicySearchCriteria("HDP-2026-0001", null, DOB), 0, 10, STAFF);
 
-        verify(repository).findByPolicyNumberAndDateOfBirth(eq("HDP-2026-0001"), eq(DOB), isNull(), any());
+        verify(repository).findOneByPolicyNumberAndDateOfBirth(eq("HDP-2026-0001"), eq(DOB), isNull());
     }
 
     @Test

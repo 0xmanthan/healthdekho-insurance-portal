@@ -4,12 +4,14 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,8 +35,8 @@ public class PolicySearchService {
     static final int MAX_PAGE_SIZE = 50;
     static final int MIN_NAME_LENGTH = 2;
     static final long MAX_OFFSET = 100_000;
-    static final String VALID_COMBINATIONS = "Search by policy number, by customer name (at least 2 characters), "
-            + "or by policy number together with date of birth.";
+    static final String VALID_COMBINATIONS = "Search by Policy Identifier, by Customer Name (at least 2 characters), "
+            + "or by Policy Identifier together with Date of Birth.";
 
     private final PolicySearchRepository repository;
     private final Clock clock;
@@ -57,14 +59,21 @@ public class PolicySearchService {
         Long customerId = user.isStaff() ? null : user.id();
 
         Page<CustomerPolicy> policies = switch (mode) {
-            case ByPolicyNumber(String number) -> repository.findByPolicyNumber(number, customerId, pageable);
+            case ByPolicyNumber(String number) ->
+                    asPage(repository.findOneByPolicyNumber(number, customerId), pageable);
             case ByCustomerName(String name) -> repository.findByCustomerName(escapeLike(name), customerId, pageable);
             case ByPolicyNumberAndDateOfBirth(String number, LocalDate dob) ->
-                    repository.findByPolicyNumberAndDateOfBirth(number, dob, customerId, pageable);
+                    asPage(repository.findOneByPolicyNumberAndDateOfBirth(number, dob, customerId), pageable);
         };
 
         Map<Long, List<InstallmentTally>> talliesByPolicy = tallies(policies.getContent());
         return PageResponse.of(policies, p -> toResult(p, talliesByPolicy.getOrDefault(p.getId(), List.of())));
+    }
+
+    // a policy identifier is unique, so these modes are single-record lookups shown as a one-row page
+    private static Page<CustomerPolicy> asPage(Optional<CustomerPolicy> policy, Pageable pageable) {
+        List<CustomerPolicy> rows = policy.filter(p -> pageable.getPageNumber() == 0).map(List::of).orElse(List.of());
+        return new PageImpl<>(rows, pageable, policy.isPresent() ? 1 : 0);
     }
 
     /** One query for the whole page (AC-5C.3), split up per policy here. */

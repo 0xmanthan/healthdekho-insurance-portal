@@ -104,9 +104,10 @@ All in Java, `BigDecimal` scale 2 `HALF_UP` (`domain.Money`), `LocalDate` arithm
 | Policy fully paid | every installment PAID → set `fully_paid_on = today` (never before) |
 | Premium payment status (policy) | all PAID → FULLY_PAID; any OVERDUE → OVERDUE; any PARTIALLY_PAID → PARTIALLY_PAID; else PENDING |
 | Policy status shown | `ACTIVE`, or `MATURED` when today > maturity date |
-| Total premium payable (FR-4 A, FR-5 B) | contract total premium + Σ penalties applied |
+| Total premium payable (FR-3 A, FR-4 A, FR-5 B) | contract total premium (premium × installments); never includes penalties |
+| Late penalties | Σ penalty applied, shown as its own figure |
 | Total premium paid | Σ paid (penalties included) |
-| Total remaining premium | Σ outstanding = payable − paid |
+| Total remaining premium | Σ outstanding = payable + penalties − paid |
 | Entry age check | `min ≤ age at start date ≤ max` |
 | Start date window | `today ≤ start ≤ today + 90 days` |
 

@@ -94,8 +94,8 @@ Records, LocalDate, BigDecimal, Optional, Streams (AC-3C.1 … 3C.5).
 - **AC-4A.1** Search by policy identifier (case-insensitive) and show: Policy Identifier, Customer Name, Policy
   Name, Policy Term, Policy Start Date, Policy Maturity Date, **Total Premium Payable, Total Premium Paid,
   Total Remaining Premium Amount**.
-- **AC-4A.2** The three totals always reconcile: `payable = contract premium + late penalties applied`,
-  `remaining = payable − paid`. Penalties are shown separately when non-zero.
+- **AC-4A.2** Total Premium Payable is the contract total (premium × installments, as FR-3 A defines it).
+  Late penalties are shown as their own line when non-zero, so `remaining = payable + penalties − paid`.
 - **AC-4A.3** Customers only open their own policies (404 otherwise); staff open any.
 
 ### B. Premium payment schedule
@@ -183,4 +183,4 @@ status, Streams, transactions (AC-4D.1 … 4D.6).
 | A-14 | Recommendation DOB vs profile DOB | A product is suggested only if both ages fit its entry band, so every suggestion can be registered. |
 | A-15 | Rule-based recommendation audit fields | `model_name = rule-based`, `prompt_version = rules-v1`, no prompt text or model version. |
 | A-16 | `preferred_term` type | Text, e.g. "20 years", as in sample 5.5.6. The API still takes whole years. |
-| A-17 | "Total Premium Payable" after a late penalty | Contract premium plus penalties applied, so payable − paid = remaining. Registration shows the contract total (no penalties exist yet). |
+| A-17 | "Total Premium Payable" after a late penalty | Always the contract total, as the PDF defines it (FR-3 A, FR-5 B "Total policy premium"), on every screen. Penalties are a separate figure; remaining = payable + penalties − paid. (Changed after QA2-2.) |
