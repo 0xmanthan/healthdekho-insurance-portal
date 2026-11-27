@@ -15,8 +15,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Base for API tests: full Spring context, real PostgreSQL (healthdekho_test, seeded by data.sql),
- * fixed clock at 2026-11-25, and every test rolled back so tests never see each other's writes.
+ * Base for API tests: full Spring context, real PostgreSQL (healthdekho_test, seeded by data.sql and
+ * demo-data.sql), fixed clock at 2026-11-25, and every test rolled back so tests never see each other's writes.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

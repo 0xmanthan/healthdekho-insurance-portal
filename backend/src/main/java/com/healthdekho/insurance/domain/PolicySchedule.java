@@ -6,9 +6,10 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /** Maturity date, total premium and installment rows for a policy starting on a given date. */
-public record PolicySchedule(LocalDate maturityDate, BigDecimal totalPremium, List<Installment> installments) {
+public record PolicySchedule(LocalDate maturityDate, BigDecimal totalPremiumPayable, List<Installment> installments) {
 
-    public record Installment(int installmentNo, LocalDate dueDate, LocalDate graceEndDate, BigDecimal amount) {
+    public record Installment(int installmentNumber, LocalDate dueDate, LocalDate gracePeriodEndDate,
+                              BigDecimal amount) {
     }
 
     public static PolicySchedule of(LocalDate startDate, int termMonths, PremiumFrequency frequency,

@@ -1,12 +1,18 @@
 package com.healthdekho.insurance;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.healthdekho.insurance.support.IntegrationTest;
 
@@ -14,21 +20,55 @@ class PolicySearchApiTest extends IntegrationTest {
 
     private static final String SEARCH = "/api/policies/search";
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @Test
     void staffFindsBothOfMeerasPoliciesByPartialName() throws Exception {
         mvc.perform(get(SEARCH).param("customerName", "meera").header("Authorization", bearer(OPS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.content[0].policyNumber").value("HDP-2026-0002"))
-                .andExpect(jsonPath("$.content[0].status").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.content[0].premiumPaymentStatus").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.content[0].totalPremiumPayable").value(18000.00))
+                .andExpect(jsonPath("$.content[0].totalPremiumPaid").value(18000.00))
                 .andExpect(jsonPath("$.content[0].remainingPremium").value(0.00))
                 .andExpect(jsonPath("$.content[1].policyNumber").value("HDP-2026-0003"))
                 .andExpect(jsonPath("$.content[1].customerName").value("Meera Iyer"))
                 .andExpect(jsonPath("$.content[1].dateOfBirth").value("1985-09-22"))
                 .andExpect(jsonPath("$.content[1].policyName").value("HealthDekho Smart Savings"))
                 .andExpect(jsonPath("$.content[1].policyType").value("SAVINGS"))
-                .andExpect(jsonPath("$.content[1].premiumFrequency").value("QUARTERLY"))
-                .andExpect(jsonPath("$.content[1].remainingPremium").value(292500.00));
+                .andExpect(jsonPath("$.content[1].startDate").value("2026-06-15"))
+                .andExpect(jsonPath("$.content[1].maturityDate").value("2036-06-14"))
+                .andExpect(jsonPath("$.content[1].premiumPaymentStatus").value("OVERDUE"))
+                .andExpect(jsonPath("$.content[1].totalPremiumPayable").value(300000.00))
+                .andExpect(jsonPath("$.content[1].totalPremiumPaid").value(7500.00))
+                .andExpect(jsonPath("$.content[1].remainingPremium").value(292500.00))
+                .andExpect(jsonPath("$.content[1].latePenalties").value(0.00));
+    }
+
+    @Test
+    void resultsCarryExactlyTheV2Fields() throws Exception {
+        String body = mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0001")
+                        .header("Authorization", bearer(OPS)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> fields = new ArrayList<>();
+        json.readTree(body).get("content").get(0).fieldNames().forEachRemaining(fields::add);
+        assertThat(fields).containsExactly("policyNumber", "customerName", "dateOfBirth", "policyName", "policyType",
+                "startDate", "maturityDate", "totalPremiumPayable", "premiumPaymentStatus", "totalPremiumPaid",
+                "remainingPremium", "latePenalties");
+    }
+
+    @Test
+    void premiumPaymentStatusIsWorkedOutFromDatesNotFromTheStoredStatus() throws Exception {
+        // a stored status is only refreshed when the policy is opened, so it can be stale
+        jdbc.update("update premium_installment set payment_status = 'PENDING'"
+                + " where policy_id = 3003 and installment_number = 2");
+
+        mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0003").header("Authorization", bearer(OPS)))
+                .andExpect(jsonPath("$.content[0].premiumPaymentStatus").value("OVERDUE"));
     }
 
     @Test
@@ -55,14 +95,16 @@ class PolicySearchApiTest extends IntegrationTest {
     }
 
     @Test
-    void searchByPolicyNumberShowsRemainingPremium() throws Exception {
+    void searchByPolicyNumberShowsPremiumTotals() throws Exception {
         mvc.perform(get(SEARCH).param("policyNumber", "HDP-2026-0001").header("Authorization", bearer(OPS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].customerName").value("Aarav Sharma"))
                 .andExpect(jsonPath("$.content[0].startDate").value("2026-11-20"))
                 .andExpect(jsonPath("$.content[0].maturityDate").value("2046-11-19"))
-                .andExpect(jsonPath("$.content[0].premiumAmount").value(1250.00))
+                .andExpect(jsonPath("$.content[0].premiumPaymentStatus").value("PARTIALLY_PAID"))
+                .andExpect(jsonPath("$.content[0].totalPremiumPayable").value(300000.00))
+                .andExpect(jsonPath("$.content[0].totalPremiumPaid").value(1750.00))
                 .andExpect(jsonPath("$.content[0].remainingPremium").value(298250.00));
     }
 

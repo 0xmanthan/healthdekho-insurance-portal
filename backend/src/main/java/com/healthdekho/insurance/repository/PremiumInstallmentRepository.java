@@ -8,5 +8,5 @@ import com.healthdekho.insurance.entity.PremiumInstallment;
 
 public interface PremiumInstallmentRepository extends JpaRepository<PremiumInstallment, Long> {
 
-    List<PremiumInstallment> findByPolicyIdOrderByInstallmentNoAsc(Long policyId);
+    List<PremiumInstallment> findByPolicyIdOrderByInstallmentNumberAsc(Long policyId);
 }

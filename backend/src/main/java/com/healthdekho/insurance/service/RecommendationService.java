@@ -14,9 +14,12 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.ResourceAccessException;
 
 import com.healthdekho.insurance.ai.AdvisorPick;
 import com.healthdekho.insurance.ai.AiProperties;
@@ -24,6 +27,7 @@ import com.healthdekho.insurance.ai.CustomerNeeds;
 import com.healthdekho.insurance.ai.InsuranceAdvisor;
 import com.healthdekho.insurance.ai.RuleBasedRanker;
 import com.healthdekho.insurance.domain.Ages;
+import com.healthdekho.insurance.domain.Formats;
 import com.healthdekho.insurance.domain.GenerationSource;
 import com.healthdekho.insurance.domain.Suitability;
 import com.healthdekho.insurance.dto.recommendation.RecommendationRequest;
@@ -94,7 +98,8 @@ public class RecommendationService {
         List<InsuranceProduct> candidates = candidatesFor(customer, needs, today);
         Outcome outcome = candidates.isEmpty() ? noCandidates(needs) : rank(needs, candidates);
 
-        AiRecommendationRequest request = new AiRecommendationRequest(customer, goals, needs.preferredTermYears(),
+        String preferredTerm = needs.preferredTermYears() == null ? null : Formats.years(needs.preferredTermYears());
+        AiRecommendationRequest request = new AiRecommendationRequest(customer, goals, preferredTerm,
                 needs.policyType(), needs.age(), OffsetDateTime.now(clock));
         request.recordGeneration(outcome.source(), outcome.modelName(), outcome.modelVersion(),
                 outcome.promptVersion(), outcome.promptText());
@@ -139,7 +144,7 @@ public class RecommendationService {
             log.warn("Model answer had no usable picks, using rule-based ranking");
         } catch (RuntimeException ex) {
             // the customer should never see an error because the model is down
-            log.warn("Model call failed, using rule-based ranking: {}", ex.toString());
+            logModelFailure(ex);
         }
         List<AdvisorPick> picks = ranker.rank(needs, candidates, properties.maxRecommendations());
         return new Outcome(GenerationSource.RULE_BASED, RuleBasedRanker.NAME, null, RuleBasedRanker.VERSION, null,
@@ -174,6 +179,21 @@ public class RecommendationService {
             }
         }
         return valid;
+    }
+
+    /** Says which kind of failure it was, so an operator can tell a bad key from a provider outage. */
+    private static void logModelFailure(RuntimeException ex) {
+        if (ex instanceof ResourceAccessException io) {
+            // the root cause's type (ConnectException, SocketTimeoutException) tells an outage from a slow model
+            log.warn("Model unreachable, using rule-based ranking: {}", io.getMostSpecificCause().toString());
+        } else if (ex instanceof NonTransientAiException) {
+            log.warn("Model rejected the request (check AI_API_KEY and AI_MODEL), using rule-based ranking: {}",
+                    ex.getMessage());
+        } else if (ex instanceof TransientAiException) {
+            log.warn("Model temporarily unavailable after retries, using rule-based ranking: {}", ex.getMessage());
+        } else {
+            log.warn("Model call failed, using rule-based ranking: {}", ex.toString());
+        }
     }
 
     private static String truncate(String reason) {

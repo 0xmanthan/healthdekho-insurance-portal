@@ -20,6 +20,7 @@ import com.healthdekho.insurance.domain.InstallmentRules;
 import com.healthdekho.insurance.domain.Money;
 import com.healthdekho.insurance.domain.PaymentMethod;
 import com.healthdekho.insurance.domain.PaymentStatus;
+import com.healthdekho.insurance.domain.PremiumPaymentStatus;
 import com.healthdekho.insurance.dto.payment.PaymentReceiptResponse;
 import com.healthdekho.insurance.dto.payment.PaymentRequest;
 import com.healthdekho.insurance.entity.CustomerPolicy;
@@ -57,7 +58,7 @@ public class PremiumPaymentService {
         LocalDate today = LocalDate.now(clock);
         CustomerPolicy policy = lookup.findAccessiblePolicy(policyNumber, user);
         // one payment per policy at a time: two requests paying the last two installments in parallel
-        // would each see the other's installment unpaid and neither would mark the policy FULLY_PAID
+        // would each see the other's installment unpaid and neither would mark the policy fully paid
         policies.lockForPayment(policy.getId());
         List<PremiumInstallment> schedule = lookup.currentInstallments(policy, today);
         Map<Long, PremiumInstallment> byId = schedule.stream()
@@ -77,8 +78,9 @@ public class PremiumPaymentService {
         for (CheckedLine line : checked) {
             receiptLines.add(apply(line, request.paymentMethod(), today));
         }
-        if (schedule.stream().allMatch(i -> i.getPaymentStatus() == PaymentStatus.PAID)) {
-            policy.markFullyPaid();
+        PremiumPaymentStatus premiumPaymentStatus = PolicyLookupService.premiumPaymentStatus(schedule);
+        if (premiumPaymentStatus == PremiumPaymentStatus.FULLY_PAID) {
+            policy.markFullyPaid(today);
         }
         // flush inside the transaction so an optimistic-lock or constraint failure is translated here
         // and mapped to 409 by the global handler, instead of escaping from the commit
@@ -90,14 +92,14 @@ public class PremiumPaymentService {
                 request.paymentMethod(),
                 sum(receiptLines.stream().map(PaymentReceiptResponse.Line::amountPaid)),
                 sum(receiptLines.stream().map(PaymentReceiptResponse.Line::penaltyApplied)),
-                policy.getStatus(),
-                PolicyLookupService.remainingPremium(schedule),
+                premiumPaymentStatus,
+                PolicyLookupService.totals(policy, schedule).remainingPremium(),
                 receiptLines);
     }
 
     private static CheckedLine check(RequestedLine line, LocalDate today) {
         PremiumInstallment installment = line.installment();
-        int number = installment.getInstallmentNo();
+        int number = installment.getInstallmentNumber();
         if (installment.getPaymentStatus() == PaymentStatus.PAID) {
             throw new ConflictException("INSTALLMENT_ALREADY_PAID", "Installment %d is already paid.".formatted(number));
         }
@@ -107,7 +109,7 @@ public class PremiumPaymentService {
                             .formatted(number, Formats.date(installment.getDueDate())));
         }
 
-        BigDecimal penalty = InstallmentRules.penaltyIfPaidOn(today, installment.getGraceEndDate(),
+        BigDecimal penalty = InstallmentRules.penaltyIfPaidOn(today, installment.getGracePeriodEndDate(),
                 installment.getPenaltyAmount(), installment.getOutstandingAmount());
         BigDecimal owed = installment.getOutstandingAmount().add(penalty);
         if (line.amount().compareTo(owed) > 0) {
@@ -128,7 +130,7 @@ public class PremiumPaymentService {
         String reference = "TXN-HD-%06d".formatted(payments.nextTransactionSequence());
         payments.save(new PremiumPayment(installment, reference, today, line.amount(), line.penalty(), method));
 
-        return new PaymentReceiptResponse.Line(reference, installment.getInstallmentNo(), line.amount(),
+        return new PaymentReceiptResponse.Line(reference, installment.getInstallmentNumber(), line.amount(),
                 line.penalty(), installment.getPaymentStatus(), installment.getOutstandingAmount());
     }
 
@@ -140,7 +142,8 @@ public class PremiumPaymentService {
 
     private static void rejectRepeatedInstallments(List<RequestedLine> lines) {
         String repeated = lines.stream()
-                .collect(Collectors.groupingBy(line -> line.installment().getInstallmentNo(), Collectors.counting()))
+                .collect(Collectors.groupingBy(line -> line.installment().getInstallmentNumber(),
+                        Collectors.counting()))
                 .entrySet().stream()
                 .filter(e -> e.getValue() > 1)
                 .map(Map.Entry::getKey)

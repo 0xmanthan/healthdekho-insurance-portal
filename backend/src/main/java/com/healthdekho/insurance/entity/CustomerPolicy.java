@@ -68,15 +68,19 @@ public class CustomerPolicy {
     @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
     private BigDecimal sumInsured;
 
-    @Column(name = "total_premium", nullable = false, precision = 19, scale = 2)
-    private BigDecimal totalPremium;
+    /** The contract total at registration. Late penalties come on top of it (see PremiumTotals). */
+    @Column(name = "total_premium_payable", nullable = false, precision = 19, scale = 2)
+    private BigDecimal totalPremiumPayable;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PolicyStatus status = PolicyStatus.ACTIVE;
 
+    @Column(name = "fully_paid_on")
+    private LocalDate fullyPaidOn;
+
     @OneToMany(mappedBy = "policy", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("installmentNo ASC")
+    @OrderBy("installmentNumber ASC")
     private List<PremiumInstallment> installments = new ArrayList<>();
 
     @CreationTimestamp
@@ -91,7 +95,7 @@ public class CustomerPolicy {
     }
 
     public CustomerPolicy(String policyNumber, Customer customer, InsuranceProduct product,
-                          LocalDate startDate, LocalDate maturityDate, BigDecimal totalPremium) {
+                          LocalDate startDate, LocalDate maturityDate, BigDecimal totalPremiumPayable) {
         this.policyNumber = policyNumber;
         this.customer = customer;
         this.product = product;
@@ -100,7 +104,7 @@ public class CustomerPolicy {
         this.premiumFrequency = product.getPremiumFrequency();
         this.premiumAmount = product.getPremiumAmount();
         this.sumInsured = product.getSumInsured();
-        this.totalPremium = totalPremium;
+        this.totalPremiumPayable = totalPremiumPayable;
     }
 
     public void addInstallment(PremiumInstallment installment) {
@@ -108,8 +112,16 @@ public class CustomerPolicy {
         installment.attachTo(this);
     }
 
-    public void markFullyPaid() {
-        this.status = PolicyStatus.FULLY_PAID;
+    /** Records the day the last installment was paid. Cover is unaffected: the policy stays ACTIVE. */
+    public void markFullyPaid(LocalDate paidOn) {
+        if (fullyPaidOn == null) {
+            this.fullyPaidOn = paidOn;
+        }
+    }
+
+    /** No job writes MATURED, so maturity is read from the date: ADR-5 applies to cover as it does to payments. */
+    public PolicyStatus effectiveStatus(LocalDate today) {
+        return today.isAfter(maturityDate) ? PolicyStatus.MATURED : status;
     }
 
     public Long getId() { return id; }
@@ -121,8 +133,9 @@ public class CustomerPolicy {
     public PremiumFrequency getPremiumFrequency() { return premiumFrequency; }
     public BigDecimal getPremiumAmount() { return premiumAmount; }
     public BigDecimal getSumInsured() { return sumInsured; }
-    public BigDecimal getTotalPremium() { return totalPremium; }
+    public BigDecimal getTotalPremiumPayable() { return totalPremiumPayable; }
     public PolicyStatus getStatus() { return status; }
+    public LocalDate getFullyPaidOn() { return fullyPaidOn; }
     public List<PremiumInstallment> getInstallments() { return installments; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
 

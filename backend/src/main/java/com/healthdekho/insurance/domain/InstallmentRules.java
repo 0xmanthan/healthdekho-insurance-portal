@@ -15,12 +15,12 @@ public final class InstallmentRules {
     private InstallmentRules() {
     }
 
-    public static PaymentStatus resolveStatus(BigDecimal outstanding, BigDecimal paid, LocalDate graceEndDate,
+    public static PaymentStatus resolveStatus(BigDecimal outstanding, BigDecimal paid, LocalDate gracePeriodEndDate,
                                               LocalDate today) {
         if (outstanding.signum() <= 0) {
             return PaymentStatus.PAID;
         }
-        if (today.isAfter(graceEndDate)) {
+        if (today.isAfter(gracePeriodEndDate)) {
             return PaymentStatus.OVERDUE;
         }
         return Money.isPositive(paid) ? PaymentStatus.PARTIALLY_PAID : PaymentStatus.PENDING;
@@ -40,9 +40,9 @@ public final class InstallmentRules {
      * Penalty a payment made on {@code paymentDate} would add: 10% of what is outstanding before that
      * payment, once per installment (PRD A-8). Zero when on time or when a penalty is already applied.
      */
-    public static BigDecimal penaltyIfPaidOn(LocalDate paymentDate, LocalDate graceEndDate,
+    public static BigDecimal penaltyIfPaidOn(LocalDate paymentDate, LocalDate gracePeriodEndDate,
                                              BigDecimal penaltyAlreadyApplied, BigDecimal outstanding) {
-        if (!paymentDate.isAfter(graceEndDate) || Money.isPositive(penaltyAlreadyApplied)) {
+        if (!paymentDate.isAfter(gracePeriodEndDate) || Money.isPositive(penaltyAlreadyApplied)) {
             return Money.normalize(BigDecimal.ZERO);
         }
         return Money.percentOf(outstanding, LATE_PENALTY_PERCENT);

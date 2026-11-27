@@ -182,6 +182,20 @@ class RecommendationApiTest extends IntegrationTest {
     }
 
     @Test
+    void preferredTermIsStoredAsTextLikeTheSpecSample() throws Exception {
+        modelReturns("HD-TERM-001");
+
+        String body = recommend(ROHAN, "{\"preferredTermYears\":20}")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        long requestId = json.readTree(body).get("requestId").asLong();
+        assertThat(jdbc.queryForObject(
+                "select preferred_term from ai_recommendation_request where recommendation_request_id = ?",
+                String.class, requestId)).isEqualTo("20 years");
+    }
+
+    @Test
     void unknownPolicyTypeListsTheAllowedValues() throws Exception {
         recommend(ROHAN, "{\"policyType\":\"CAR\"}")
                 .andExpect(status().isBadRequest())

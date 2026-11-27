@@ -5,8 +5,9 @@ import java.time.LocalDate;
 
 /** ineligibilityReason is null when eligible is true. */
 public record RegistrationPreviewResponse(CustomerDetails customer, ProductResponse product, LocalDate startDate,
-                                          LocalDate maturityDate, int installmentCount, BigDecimal totalPremium,
-                                          int ageAtStart, boolean eligible, String ineligibilityReason) {
+                                          LocalDate maturityDate, int installmentCount,
+                                          BigDecimal totalPremiumPayable, int ageAtStart, boolean eligible,
+                                          String ineligibilityReason) {
 
     public record CustomerDetails(String fullName, LocalDate dateOfBirth, String email, String phone) {
     }

@@ -39,8 +39,9 @@ public class AiRecommendationRequest {
     @Column(name = "insurance_goals", length = 500)
     private String insuranceGoals;
 
-    @Column(name = "preferred_term_years")
-    private Integer preferredTermYears;
+    /** Free text as in the spec sample, e.g. "20 years". */
+    @Column(name = "preferred_term", length = 20)
+    private String preferredTerm;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_policy_type", length = 20)
@@ -75,11 +76,11 @@ public class AiRecommendationRequest {
     protected AiRecommendationRequest() {
     }
 
-    public AiRecommendationRequest(Customer customer, String insuranceGoals, Integer preferredTermYears,
+    public AiRecommendationRequest(Customer customer, String insuranceGoals, String preferredTerm,
                                    PolicyType preferredPolicyType, int calculatedAge, OffsetDateTime requestedAt) {
         this.customer = customer;
         this.insuranceGoals = insuranceGoals;
-        this.preferredTermYears = preferredTermYears;
+        this.preferredTerm = preferredTerm;
         this.preferredPolicyType = preferredPolicyType;
         this.calculatedAge = calculatedAge;
         this.requestedAt = requestedAt;
@@ -102,7 +103,7 @@ public class AiRecommendationRequest {
     public Long getId() { return id; }
     public Customer getCustomer() { return customer; }
     public String getInsuranceGoals() { return insuranceGoals; }
-    public Integer getPreferredTermYears() { return preferredTermYears; }
+    public String getPreferredTerm() { return preferredTerm; }
     public PolicyType getPreferredPolicyType() { return preferredPolicyType; }
     public int getCalculatedAge() { return calculatedAge; }
     public GenerationSource getGenerationSource() { return generationSource; }

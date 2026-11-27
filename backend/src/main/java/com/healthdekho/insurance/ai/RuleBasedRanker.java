@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.healthdekho.insurance.domain.Formats;
 import com.healthdekho.insurance.domain.PolicyType;
 import com.healthdekho.insurance.domain.Suitability;
 import com.healthdekho.insurance.entity.InsuranceProduct;
@@ -88,15 +89,11 @@ public class RuleBasedRanker {
 
     private static String termReason(InsuranceProduct product, CustomerNeeds needs, String closeness) {
         return "Its %s term is %s the %s you prefer."
-                .formatted(duration(product.getTermMonths()), closeness, years(needs.preferredTermYears()));
+                .formatted(duration(product.getTermMonths()), closeness, Formats.years(needs.preferredTermYears()));
     }
 
     private static String duration(int months) {
         return months % 12 == 0 ? (months / 12) + "-year" : months + "-month";
-    }
-
-    private static String years(int count) {
-        return count == 1 ? "1 year" : count + " years";
     }
 
     private static Set<String> words(String goals) {

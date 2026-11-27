@@ -55,8 +55,9 @@ public class PolicyRegistrationService {
 
     @Transactional(readOnly = true)
     public List<PolicySummaryResponse> myPolicies(AuthenticatedUser user) {
+        LocalDate today = LocalDate.now(clock);
         return policies.findByCustomerIdOrderByStartDateDesc(user.id()).stream()
-                .map(PolicySummaryResponse::from)
+                .map(policy -> PolicySummaryResponse.from(policy, today))
                 .toList();
     }
 
@@ -79,7 +80,7 @@ public class PolicyRegistrationService {
                 new CustomerDetails(customer.getFullName(), customer.getDateOfBirth(), customer.getEmail(),
                         customer.getPhone()),
                 ProductResponse.from(product), start, schedule.maturityDate(), schedule.installmentCount(),
-                schedule.totalPremium(), age, ineligibilityReason.isEmpty(), ineligibilityReason.orElse(null));
+                schedule.totalPremiumPayable(), age, ineligibilityReason.isEmpty(), ineligibilityReason.orElse(null));
     }
 
     @Transactional
@@ -97,9 +98,9 @@ public class PolicyRegistrationService {
         PolicySchedule schedule = scheduleFor(product, start);
         String policyNumber = "HDP-%d-%04d".formatted(start.getYear(), policies.nextPolicyNumberSequence());
         CustomerPolicy policy = new CustomerPolicy(policyNumber, customer, product, start,
-                schedule.maturityDate(), schedule.totalPremium());
-        schedule.installments().forEach(row -> policy.addInstallment(
-                new PremiumInstallment(row.installmentNo(), row.dueDate(), row.graceEndDate(), row.amount())));
+                schedule.maturityDate(), schedule.totalPremiumPayable());
+        schedule.installments().forEach(row -> policy.addInstallment(new PremiumInstallment(
+                row.installmentNumber(), row.dueDate(), row.gracePeriodEndDate(), row.amount())));
 
         try {
             policies.saveAndFlush(policy);
@@ -113,7 +114,8 @@ public class PolicyRegistrationService {
         recommendation.ifPresent(AiRecommendationItem::markSelectedForRegistration);
 
         return new RegistrationResultResponse(policyNumber,
-                "Policy %s registered successfully.".formatted(policyNumber), PolicySummaryResponse.from(policy));
+                "Policy %s registered successfully.".formatted(policyNumber),
+                PolicySummaryResponse.from(policy, LocalDate.now(clock)));
     }
 
     private Customer currentCustomer(AuthenticatedUser user) {
