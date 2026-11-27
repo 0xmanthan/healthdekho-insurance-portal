@@ -9,10 +9,10 @@ import com.healthdekho.insurance.domain.PaymentStatus;
 /** penaltyIfPaidToday lets the UI show the late penalty before the user confirms a payment. */
 public record InstallmentResponse(
         Long installmentId,
-        int installmentNo,
+        int installmentNumber,
         YearMonth premiumPeriod,
         LocalDate dueDate,
-        LocalDate graceEndDate,
+        LocalDate gracePeriodEndDate,
         BigDecimal scheduledAmount,
         BigDecimal penaltyAmount,
         BigDecimal paidAmount,

@@ -6,7 +6,9 @@ import java.time.LocalDate;
 import com.healthdekho.insurance.domain.PolicyStatus;
 import com.healthdekho.insurance.domain.PolicyType;
 import com.healthdekho.insurance.domain.PremiumFrequency;
+import com.healthdekho.insurance.domain.PremiumPaymentStatus;
 
+/** fullyPaidOn is null until the last installment is paid. */
 public record PolicyDetailResponse(
         String policyNumber,
         String customerName,
@@ -20,10 +22,13 @@ public record PolicyDetailResponse(
         PremiumFrequency premiumFrequency,
         BigDecimal premiumAmount,
         BigDecimal sumInsured,
-        BigDecimal totalPremium,
-        BigDecimal totalPaid,
-        BigDecimal outstandingAmount,
+        BigDecimal totalPremiumPayable,
+        BigDecimal latePenalties,
+        BigDecimal totalPremiumPaid,
+        BigDecimal remainingPremium,
         int paidInstallments,
         int totalInstallments,
-        PolicyStatus status) {
+        PolicyStatus status,
+        PremiumPaymentStatus premiumPaymentStatus,
+        LocalDate fullyPaidOn) {
 }

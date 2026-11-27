@@ -6,7 +6,7 @@ import java.util.List;
 
 import com.healthdekho.insurance.domain.PaymentMethod;
 import com.healthdekho.insurance.domain.PaymentStatus;
-import com.healthdekho.insurance.domain.PolicyStatus;
+import com.healthdekho.insurance.domain.PremiumPaymentStatus;
 
 public record PaymentReceiptResponse(
         String policyNumber,
@@ -14,13 +14,13 @@ public record PaymentReceiptResponse(
         PaymentMethod paymentMethod,
         BigDecimal totalPaid,
         BigDecimal totalPenalty,
-        PolicyStatus policyStatus,
-        BigDecimal policyOutstanding,
+        PremiumPaymentStatus premiumPaymentStatus,
+        BigDecimal remainingPremium,
         List<Line> lines) {
 
     public record Line(
             String transactionReference,
-            int installmentNo,
+            int installmentNumber,
             BigDecimal amountPaid,
             BigDecimal penaltyApplied,
             PaymentStatus installmentStatus,

@@ -8,7 +8,7 @@ import com.healthdekho.insurance.domain.PaymentMethod;
 
 public record PaymentHistoryResponse(
         String transactionReference,
-        int installmentNo,
+        int installmentNumber,
         YearMonth premiumPeriod,
         LocalDate paymentDate,
         BigDecimal amountPaid,

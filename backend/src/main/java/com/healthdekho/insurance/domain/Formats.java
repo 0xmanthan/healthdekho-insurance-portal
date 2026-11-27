@@ -17,6 +17,11 @@ public final class Formats {
         return DATE.format(date);
     }
 
+    /** "1 year", "20 years": also the stored form of a preferred term (spec sample 5.5.6). */
+    public static String years(int count) {
+        return count == 1 ? "1 year" : count + " years";
+    }
+
     /** ₹2,85,000.50. The JDK's en-IN locale groups in thousands, so the lakh grouping is done here. */
     public static String rupees(BigDecimal amount) {
         String plain = Money.normalize(amount).abs().toPlainString();

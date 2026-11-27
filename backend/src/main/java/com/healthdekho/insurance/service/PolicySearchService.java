@@ -1,10 +1,12 @@
 package com.healthdekho.insurance.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -14,14 +16,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.healthdekho.insurance.domain.Money;
+import com.healthdekho.insurance.domain.PremiumPaymentStatus;
+import com.healthdekho.insurance.domain.PremiumTotals;
 import com.healthdekho.insurance.dto.common.PageResponse;
 import com.healthdekho.insurance.dto.search.PolicySearchCriteria;
 import com.healthdekho.insurance.dto.search.PolicySearchResult;
 import com.healthdekho.insurance.entity.CustomerPolicy;
 import com.healthdekho.insurance.exception.InvalidSearchCriteriaException;
+import com.healthdekho.insurance.repository.InstallmentTally;
 import com.healthdekho.insurance.repository.PolicySearchRepository;
-import com.healthdekho.insurance.repository.RemainingPremium;
 import com.healthdekho.insurance.security.AuthenticatedUser;
 
 @Service
@@ -34,9 +37,11 @@ public class PolicySearchService {
             + "or by policy number together with date of birth.";
 
     private final PolicySearchRepository repository;
+    private final Clock clock;
 
-    public PolicySearchService(PolicySearchRepository repository) {
+    public PolicySearchService(PolicySearchRepository repository, Clock clock) {
         this.repository = repository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -58,21 +63,23 @@ public class PolicySearchService {
                     repository.findByPolicyNumberAndDateOfBirth(number, dob, customerId, pageable);
         };
 
-        Map<Long, BigDecimal> remaining = remainingPremiums(policies.getContent());
-        BigDecimal nothingLeft = Money.normalize(BigDecimal.ZERO);
-        return PageResponse.of(policies, p -> toResult(p, remaining.getOrDefault(p.getId(), nothingLeft)));
+        Map<Long, List<InstallmentTally>> talliesByPolicy = tallies(policies.getContent());
+        return PageResponse.of(policies, p -> toResult(p, talliesByPolicy.getOrDefault(p.getId(), List.of())));
     }
 
-    private Map<Long, BigDecimal> remainingPremiums(List<CustomerPolicy> policies) {
+    /** One query for the whole page (AC-5C.3), split up per policy here. */
+    private Map<Long, List<InstallmentTally>> tallies(List<CustomerPolicy> policies) {
         if (policies.isEmpty()) {
             return Map.of();
         }
         List<Long> ids = policies.stream().map(CustomerPolicy::getId).toList();
-        return repository.findRemainingPremiums(ids).stream()
-                .collect(Collectors.toMap(RemainingPremium::policyId, r -> Money.normalize(r.amount())));
+        return repository.tallyInstallments(ids, LocalDate.now(clock)).stream()
+                .collect(Collectors.groupingBy(InstallmentTally::policyId));
     }
 
-    private static PolicySearchResult toResult(CustomerPolicy policy, BigDecimal remainingPremium) {
+    private static PolicySearchResult toResult(CustomerPolicy policy, List<InstallmentTally> tallies) {
+        PremiumTotals totals = PremiumTotals.of(policy.getTotalPremiumPayable(),
+                sum(tallies, InstallmentTally::latePenalties), sum(tallies, InstallmentTally::paid));
         return new PolicySearchResult(
                 policy.getPolicyNumber(),
                 policy.getCustomer().getFullName(),
@@ -81,10 +88,15 @@ public class PolicySearchService {
                 policy.getProduct().getPolicyType(),
                 policy.getStartDate(),
                 policy.getMaturityDate(),
-                policy.getPremiumAmount(),
-                policy.getPremiumFrequency(),
-                policy.getStatus(),
-                remainingPremium);
+                totals.totalPremiumPayable(),
+                PremiumPaymentStatus.of(tallies.stream().map(InstallmentTally::status).toList()),
+                totals.totalPremiumPaid(),
+                totals.remainingPremium(),
+                totals.latePenalties());
+    }
+
+    private static BigDecimal sum(List<InstallmentTally> tallies, Function<InstallmentTally, BigDecimal> amount) {
+        return tallies.stream().map(amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** The three supported field combinations (AC-5.2). Blank fields count as not filled in. */

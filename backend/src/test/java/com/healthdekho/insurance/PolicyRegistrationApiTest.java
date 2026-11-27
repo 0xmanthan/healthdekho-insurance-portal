@@ -49,7 +49,7 @@ class PolicyRegistrationApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].premiumFrequency").value("MONTHLY"))
                 .andExpect(jsonPath("$[0].premiumAmount").value(1250.00))
                 .andExpect(jsonPath("$[0].sumInsured").value(5000000.00))
-                .andExpect(jsonPath("$[0].totalPremium").value(300000.00))
+                .andExpect(jsonPath("$[0].totalPremiumPayable").value(300000.00))
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"));
     }
 
@@ -100,7 +100,7 @@ class PolicyRegistrationApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.startDate").value("2026-11-25"))
                 .andExpect(jsonPath("$.maturityDate").value("2046-11-24"))
                 .andExpect(jsonPath("$.installmentCount").value(240))
-                .andExpect(jsonPath("$.totalPremium").value(300000.00))
+                .andExpect(jsonPath("$.totalPremiumPayable").value(300000.00))
                 .andExpect(jsonPath("$.ageAtStart").value(26))
                 .andExpect(jsonPath("$.eligible").value(true))
                 .andExpect(jsonPath("$.ineligibilityReason").value(nullValue()));
@@ -145,7 +145,7 @@ class PolicyRegistrationApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.policy.startDate").value("2026-11-25"))
                 .andExpect(jsonPath("$.policy.maturityDate").value("2036-11-24"))
                 .andExpect(jsonPath("$.policy.premiumFrequency").value("QUARTERLY"))
-                .andExpect(jsonPath("$.policy.totalPremium").value(300000.00))
+                .andExpect(jsonPath("$.policy.totalPremiumPayable").value(300000.00))
                 .andExpect(jsonPath("$.policy.status").value("ACTIVE"))
                 .andReturn().getResponse().getContentAsString();
         String policyNumber = json.readTree(body).get("policyNumber").asText();

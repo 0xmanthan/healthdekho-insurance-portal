@@ -4,6 +4,9 @@ spring:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/healthdekho_test}
     username: ${DB_USERNAME:healthdekho}
     password: ${DB_PASSWORD:healthdekho}
+  sql:
+    init:
+      data-locations: classpath:data.sql,classpath:demo-data.sql
   ai:
     openai:
       api-key: test-key-not-used

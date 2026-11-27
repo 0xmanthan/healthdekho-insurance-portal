@@ -22,4 +22,10 @@ class FormatsTest {
     void datesMatchTheWebApp() {
         assertThat(Formats.date(LocalDate.of(2026, 9, 5))).isEqualTo("05 Sep 2026");
     }
+
+    @Test
+    void yearsReadLikeTheSpecSample() {
+        assertThat(Formats.years(1)).isEqualTo("1 year");
+        assertThat(Formats.years(20)).isEqualTo("20 years");
+    }
 }

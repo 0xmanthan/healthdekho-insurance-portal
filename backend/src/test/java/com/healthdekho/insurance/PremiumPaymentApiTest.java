@@ -3,6 +3,7 @@ package com.healthdekho.insurance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,7 +34,8 @@ import com.healthdekho.insurance.support.TestClockConfig;
 class PremiumPaymentApiTest extends IntegrationTest {
 
     private static final String AARAV_POLICY = "HDP-2026-0001";   // policy 3001
-    private static final String MEERA_SAVINGS = "HDP-2026-0003";  // policy 3003, #2 overdue
+    private static final String MEERA_HEALTH = "HDP-2026-0002";   // policy 3002, fully paid
+    private static final String MEERA_SAVINGS = "HDP-2026-0003";  // policy 3003 (demo data), #2 overdue
     private static final long AARAV_PAID = 4001;
     private static final long AARAV_PARTIAL = 4002;
     private static final long AARAV_THIRD = 4003;
@@ -61,12 +63,28 @@ class PremiumPaymentApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.customerName").value("Aarav Sharma"))
                 .andExpect(jsonPath("$.policyName").value("HealthDekho Secure Term"))
                 .andExpect(jsonPath("$.termMonths").value(240))
-                .andExpect(jsonPath("$.totalPremium").value(300000.00))
-                .andExpect(jsonPath("$.totalPaid").value(1750.00))
-                .andExpect(jsonPath("$.outstandingAmount").value(298250.00))
+                .andExpect(jsonPath("$.totalPremiumPayable").value(300000.00))
+                .andExpect(jsonPath("$.latePenalties").value(0.00))
+                .andExpect(jsonPath("$.totalPremiumPaid").value(1750.00))
+                .andExpect(jsonPath("$.remainingPremium").value(298250.00))
                 .andExpect(jsonPath("$.paidInstallments").value(1))
                 .andExpect(jsonPath("$.totalInstallments").value(240))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PARTIALLY_PAID"))
+                .andExpect(jsonPath("$.fullyPaidOn").value(nullValue()));
+    }
+
+    @Test
+    void seededFullyPaidPolicyStaysActive() throws Exception {
+        // spec sample 5.5.3: policy 3002's only installment is paid and its status is ACTIVE
+        mvc.perform(get("/api/policies/" + MEERA_HEALTH).header("Authorization", bearer(MEERA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.fullyPaidOn").value("2026-11-20"))
+                .andExpect(jsonPath("$.totalPremiumPayable").value(18000.00))
+                .andExpect(jsonPath("$.totalPremiumPaid").value(18000.00))
+                .andExpect(jsonPath("$.remainingPremium").value(0.00));
     }
 
     @Test
@@ -74,10 +92,10 @@ class PremiumPaymentApiTest extends IntegrationTest {
         mvc.perform(get("/api/policies/" + MEERA_SAVINGS + "/installments").header("Authorization", bearer(MEERA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(40)))
-                .andExpect(jsonPath("$[1].installmentNo").value(2))
+                .andExpect(jsonPath("$[1].installmentNumber").value(2))
                 .andExpect(jsonPath("$[1].premiumPeriod").value("2026-09"))
                 .andExpect(jsonPath("$[1].dueDate").value("2026-09-15"))
-                .andExpect(jsonPath("$[1].graceEndDate").value("2026-10-15"))
+                .andExpect(jsonPath("$[1].gracePeriodEndDate").value("2026-10-15"))
                 .andExpect(jsonPath("$[1].status").value("OVERDUE"))
                 .andExpect(jsonPath("$[1].payable").value(true))
                 .andExpect(jsonPath("$[1].penaltyIfPaidToday").value(750.00))
@@ -98,10 +116,11 @@ class PremiumPaymentApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.paymentMethod").value("UPI"))
                 .andExpect(jsonPath("$.totalPaid").value(8250.00))
                 .andExpect(jsonPath("$.totalPenalty").value(750.00))
-                .andExpect(jsonPath("$.policyStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PENDING"))
+                .andExpect(jsonPath("$.remainingPremium").value(285000.00))
                 .andExpect(jsonPath("$.lines", hasSize(1)))
                 .andExpect(jsonPath("$.lines[0].transactionReference").value(matchesPattern("TXN-HD-\\d{6}")))
-                .andExpect(jsonPath("$.lines[0].installmentNo").value(2))
+                .andExpect(jsonPath("$.lines[0].installmentNumber").value(2))
                 .andExpect(jsonPath("$.lines[0].penaltyApplied").value(750.00))
                 .andExpect(jsonPath("$.lines[0].installmentStatus").value("PAID"))
                 .andExpect(jsonPath("$.lines[0].installmentOutstanding").value(0.00));
@@ -113,11 +132,27 @@ class PremiumPaymentApiTest extends IntegrationTest {
         mvc.perform(get("/api/policies/" + MEERA_SAVINGS + "/payments").header("Authorization", meera))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].installmentNo").value(2))
+                .andExpect(jsonPath("$[0].installmentNumber").value(2))
                 .andExpect(jsonPath("$[0].premiumPeriod").value("2026-09"))
                 .andExpect(jsonPath("$[0].amountPaid").value(8250.00))
                 .andExpect(jsonPath("$[0].penaltyAmount").value(750.00))
-                .andExpect(jsonPath("$[1].installmentNo").value(1));
+                .andExpect(jsonPath("$[1].installmentNumber").value(1));
+    }
+
+    @Test
+    void policyTotalsReconcileAfterALatePayment() throws Exception {
+        String meera = bearer(MEERA);
+        pay(meera, MEERA_SAVINGS, Map.of(installmentId(3003, 2), "8250.00"))
+                .andExpect(status().isCreated());
+
+        // the 750.00 penalty is payable as well as paid, so payable - paid = remaining (AC-4A.2)
+        mvc.perform(get("/api/policies/" + MEERA_SAVINGS).header("Authorization", meera))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPremiumPayable").value(300750.00))
+                .andExpect(jsonPath("$.latePenalties").value(750.00))
+                .andExpect(jsonPath("$.totalPremiumPaid").value(15750.00))
+                .andExpect(jsonPath("$.remainingPremium").value(285000.00))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PENDING"));
     }
 
     @Test
@@ -135,7 +170,8 @@ class PremiumPaymentApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.lines[0].penaltyApplied").value(0.00))
                 .andExpect(jsonPath("$.lines[0].installmentStatus").value("PARTIALLY_PAID"))
                 .andExpect(jsonPath("$.lines[0].installmentOutstanding").value(500.00))
-                .andExpect(jsonPath("$.policyOutstanding").value(298000.00));
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PARTIALLY_PAID"))
+                .andExpect(jsonPath("$.remainingPremium").value(298000.00));
     }
 
     @Test
@@ -233,18 +269,31 @@ class PremiumPaymentApiTest extends IntegrationTest {
 
         pay(rohan, "HDP-TEST-0001", Map.of(installmentId, "10000.00"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.policyStatus").value("ACTIVE"))
-                .andExpect(jsonPath("$.policyOutstanding").value(8000.00));
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PARTIALLY_PAID"))
+                .andExpect(jsonPath("$.remainingPremium").value(8000.00));
+        assertThat(fullyPaidOn("HDP-TEST-0001")).isNull();
 
         pay(rohan, "HDP-TEST-0001", Map.of(installmentId, "8000.00"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.policyStatus").value("FULLY_PAID"))
-                .andExpect(jsonPath("$.policyOutstanding").value(0.00));
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.remainingPremium").value(0.00));
 
         mvc.perform(get("/api/policies/HDP-TEST-0001").header("Authorization", rohan))
-                .andExpect(jsonPath("$.status").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("FULLY_PAID"))
+                .andExpect(jsonPath("$.fullyPaidOn").value("2026-11-25"))
                 .andExpect(jsonPath("$.paidInstallments").value(1))
-                .andExpect(jsonPath("$.totalPaid").value(18000.00));
+                .andExpect(jsonPath("$.totalPremiumPaid").value(18000.00));
+        assertThat(fullyPaidOn("HDP-TEST-0001")).isEqualTo(TestClockConfig.TODAY);
+    }
+
+    @Test
+    void payingAnInstallmentOtherThanTheLastDoesNotMarkThePolicyFullyPaid() throws Exception {
+        pay(bearer(AARAV), AARAV_POLICY, Map.of(AARAV_PARTIAL, "750.00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].installmentStatus").value("PAID"))
+                .andExpect(jsonPath("$.premiumPaymentStatus").value("PENDING"));
+        assertThat(fullyPaidOn(AARAV_POLICY)).isNull();
     }
 
     @Test
@@ -295,10 +344,15 @@ class PremiumPaymentApiTest extends IntegrationTest {
                 .content(json.writeValueAsString(Map.of("paymentMethod", "UPI", "items", items))));
     }
 
-    private long installmentId(long policyId, int installmentNo) {
+    private long installmentId(long policyId, int installmentNumber) {
         return jdbc.queryForObject(
-                "select installment_id from premium_installment where policy_id = ? and installment_no = ?",
-                Long.class, policyId, installmentNo);
+                "select installment_id from premium_installment where policy_id = ? and installment_number = ?",
+                Long.class, policyId, installmentNumber);
+    }
+
+    private LocalDate fullyPaidOn(String policyNumber) {
+        return jdbc.queryForObject("select fully_paid_on from customer_policy where policy_number = ?",
+                LocalDate.class, policyNumber);
     }
 
     /** One yearly installment of 18000.00 due today, so a single payment can settle the whole policy. */

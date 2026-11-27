@@ -6,13 +6,15 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.healthdekho.insurance.domain.InstallmentRules;
-import com.healthdekho.insurance.domain.Money;
 import com.healthdekho.insurance.domain.PaymentStatus;
+import com.healthdekho.insurance.domain.PremiumPaymentStatus;
+import com.healthdekho.insurance.domain.PremiumTotals;
 import com.healthdekho.insurance.dto.payment.InstallmentResponse;
 import com.healthdekho.insurance.dto.payment.PaymentHistoryResponse;
 import com.healthdekho.insurance.dto.payment.PolicyDetailResponse;
@@ -44,10 +46,9 @@ public class PolicyLookupService {
     @Transactional
     public PolicyDetailResponse getPolicy(String policyNumber, AuthenticatedUser user) {
         CustomerPolicy policy = findAccessiblePolicy(policyNumber, user);
-        List<PremiumInstallment> schedule = currentInstallments(policy, LocalDate.now(clock));
-        BigDecimal totalPaid = schedule.stream()
-                .map(PremiumInstallment::getPaidAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        LocalDate today = LocalDate.now(clock);
+        List<PremiumInstallment> schedule = currentInstallments(policy, today);
+        PremiumTotals totals = totals(policy, schedule);
         int paidCount = (int) schedule.stream()
                 .filter(i -> i.getPaymentStatus() == PaymentStatus.PAID)
                 .count();
@@ -64,12 +65,15 @@ public class PolicyLookupService {
                 policy.getPremiumFrequency(),
                 policy.getPremiumAmount(),
                 policy.getSumInsured(),
-                policy.getTotalPremium(),
-                Money.normalize(totalPaid),
-                remainingPremium(schedule),
+                totals.totalPremiumPayable(),
+                totals.latePenalties(),
+                totals.totalPremiumPaid(),
+                totals.remainingPremium(),
                 paidCount,
                 schedule.size(),
-                policy.getStatus());
+                policy.effectiveStatus(today),
+                premiumPaymentStatus(schedule),
+                policy.getFullyPaidOn());
     }
 
     @Transactional
@@ -87,7 +91,7 @@ public class PolicyLookupService {
         return payments.findHistoryForPolicy(policy.getId()).stream()
                 .map(p -> new PaymentHistoryResponse(
                         p.getTransactionReference(),
-                        p.getInstallment().getInstallmentNo(),
+                        p.getInstallment().getInstallmentNumber(),
                         p.getInstallment().getPremiumPeriod(),
                         p.getPaymentDate(),
                         p.getAmountPaid(),
@@ -105,7 +109,7 @@ public class PolicyLookupService {
 
     /** The schedule in installment order, with statuses recomputed for {@code today}. Changed rows are saved. */
     public List<PremiumInstallment> currentInstallments(CustomerPolicy policy, LocalDate today) {
-        List<PremiumInstallment> schedule = installments.findByPolicyIdOrderByInstallmentNoAsc(policy.getId());
+        List<PremiumInstallment> schedule = installments.findByPolicyIdOrderByInstallmentNumberAsc(policy.getId());
         boolean changed = false;
         for (PremiumInstallment installment : schedule) {
             PaymentStatus status = resolveStatus(installment, today);
@@ -121,32 +125,41 @@ public class PolicyLookupService {
         return schedule;
     }
 
-    static BigDecimal remainingPremium(Collection<PremiumInstallment> schedule) {
-        return Money.normalize(schedule.stream()
-                .filter(i -> i.getPaymentStatus() != PaymentStatus.PAID)
-                .map(PremiumInstallment::getOutstandingAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add));
+    static PremiumTotals totals(CustomerPolicy policy, Collection<PremiumInstallment> schedule) {
+        return PremiumTotals.of(policy.getTotalPremiumPayable(),
+                sum(schedule, PremiumInstallment::getPenaltyAmount),
+                sum(schedule, PremiumInstallment::getPaidAmount));
+    }
+
+    /** {@code schedule} must come from {@link #currentInstallments}, so its statuses are today's. */
+    static PremiumPaymentStatus premiumPaymentStatus(Collection<PremiumInstallment> schedule) {
+        return PremiumPaymentStatus.of(schedule.stream().map(PremiumInstallment::getPaymentStatus).toList());
+    }
+
+    private static BigDecimal sum(Collection<PremiumInstallment> schedule,
+                                  Function<PremiumInstallment, BigDecimal> amount) {
+        return schedule.stream().map(amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     static PaymentStatus resolveStatus(PremiumInstallment installment, LocalDate today) {
         return InstallmentRules.resolveStatus(installment.getOutstandingAmount(), installment.getPaidAmount(),
-                installment.getGraceEndDate(), today);
+                installment.getGracePeriodEndDate(), today);
     }
 
     private static InstallmentResponse toResponse(PremiumInstallment installment, LocalDate today) {
         return new InstallmentResponse(
                 installment.getId(),
-                installment.getInstallmentNo(),
+                installment.getInstallmentNumber(),
                 installment.getPremiumPeriod(),
                 installment.getDueDate(),
-                installment.getGraceEndDate(),
+                installment.getGracePeriodEndDate(),
                 installment.getScheduledAmount(),
                 installment.getPenaltyAmount(),
                 installment.getPaidAmount(),
                 installment.getOutstandingAmount(),
                 installment.getPaymentStatus(),
                 InstallmentRules.isPayable(installment.getPaymentStatus(), installment.getDueDate(), today),
-                InstallmentRules.penaltyIfPaidOn(today, installment.getGraceEndDate(),
+                InstallmentRules.penaltyIfPaidOn(today, installment.getGracePeriodEndDate(),
                         installment.getPenaltyAmount(), installment.getOutstandingAmount()));
     }
 }

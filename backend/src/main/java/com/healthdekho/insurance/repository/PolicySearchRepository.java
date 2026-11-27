@@ -54,14 +54,25 @@ public interface PolicySearchRepository extends Repository<CustomerPolicy, Long>
             """)
     Page<CustomerPolicy> findByCustomerName(String name, Long customerId, Pageable pageable);
 
-    /** Policies with nothing left to pay have no row. */
+    /**
+     * One row per policy and installment status, for a whole page of policies at once. The status is
+     * worked out from amounts and dates as of {@code today} (same rules as InstallmentRules.resolveStatus),
+     * not read from payment_status, which is only refreshed when a policy is opened.
+     */
     @Query("""
-            select new com.healthdekho.insurance.repository.RemainingPremium(
-                   i.policy.id, sum(i.scheduledAmount + i.penaltyAmount - i.paidAmount))
+            select new com.healthdekho.insurance.repository.InstallmentTally(
+                   i.policy.id,
+                   case when i.paidAmount >= i.scheduledAmount + i.penaltyAmount
+                             then com.healthdekho.insurance.domain.PaymentStatus.PAID
+                        when i.gracePeriodEndDate < :today
+                             then com.healthdekho.insurance.domain.PaymentStatus.OVERDUE
+                        when i.paidAmount > 0
+                             then com.healthdekho.insurance.domain.PaymentStatus.PARTIALLY_PAID
+                        else com.healthdekho.insurance.domain.PaymentStatus.PENDING end as status,
+                   sum(i.penaltyAmount), sum(i.paidAmount))
             from PremiumInstallment i
             where i.policy.id in :policyIds
-              and i.paymentStatus <> com.healthdekho.insurance.domain.PaymentStatus.PAID
-            group by i.policy.id
+            group by i.policy.id, status
             """)
-    List<RemainingPremium> findRemainingPremiums(Collection<Long> policyIds);
+    List<InstallmentTally> tallyInstallments(Collection<Long> policyIds, LocalDate today);
 }

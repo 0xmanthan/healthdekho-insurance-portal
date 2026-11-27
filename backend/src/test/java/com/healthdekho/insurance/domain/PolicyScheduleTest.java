@@ -19,17 +19,17 @@ class PolicyScheduleTest {
                 new BigDecimal("1250.00"));
 
         assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2046, 11, 19));
-        assertThat(schedule.totalPremium()).isEqualByComparingTo("300000.00");
-        assertThat(schedule.totalPremium().scale()).isEqualTo(2);
+        assertThat(schedule.totalPremiumPayable()).isEqualByComparingTo("300000.00");
+        assertThat(schedule.totalPremiumPayable().scale()).isEqualTo(2);
         assertThat(schedule.installmentCount()).isEqualTo(240);
 
         Installment first = schedule.installments().getFirst();
         assertThat(first).isEqualTo(new Installment(1, LocalDate.of(2026, 11, 20), LocalDate.of(2026, 12, 20),
                 new BigDecimal("1250.00")));
         Installment last = schedule.installments().getLast();
-        assertThat(last.installmentNo()).isEqualTo(240);
+        assertThat(last.installmentNumber()).isEqualTo(240);
         assertThat(last.dueDate()).isEqualTo(LocalDate.of(2046, 10, 20));
-        assertThat(last.graceEndDate()).isEqualTo(LocalDate.of(2046, 11, 20));
+        assertThat(last.gracePeriodEndDate()).isEqualTo(LocalDate.of(2046, 11, 20));
     }
 
     @Test
@@ -40,7 +40,7 @@ class PolicyScheduleTest {
         assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2027, 11, 19));
         assertThat(schedule.installments()).containsExactly(new Installment(1, LocalDate.of(2026, 11, 20),
                 LocalDate.of(2026, 12, 20), new BigDecimal("18000.00")));
-        assertThat(schedule.totalPremium()).isEqualTo(new BigDecimal("18000.00"));
+        assertThat(schedule.totalPremiumPayable()).isEqualTo(new BigDecimal("18000.00"));
     }
 
     @Test
@@ -50,7 +50,7 @@ class PolicyScheduleTest {
 
         assertThat(schedule.installmentCount()).isEqualTo(40);
         assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2036, 6, 14));
-        assertThat(schedule.totalPremium()).isEqualTo(new BigDecimal("300000.00"));
+        assertThat(schedule.totalPremiumPayable()).isEqualTo(new BigDecimal("300000.00"));
         assertThat(schedule.installments().get(1).dueDate()).isEqualTo(LocalDate.of(2026, 9, 15));
         assertThat(schedule.installments().getLast().dueDate()).isEqualTo(LocalDate.of(2036, 3, 15));
     }
@@ -68,7 +68,7 @@ class PolicyScheduleTest {
                 LocalDate.of(2026, 4, 30),
                 LocalDate.of(2026, 5, 31));
         assertThat(dueDates.getLast()).isEqualTo(LocalDate.of(2026, 12, 31));
-        assertThat(schedule.installments().getFirst().graceEndDate()).isEqualTo(LocalDate.of(2026, 2, 28));
+        assertThat(schedule.installments().getFirst().gracePeriodEndDate()).isEqualTo(LocalDate.of(2026, 2, 28));
         assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2027, 1, 30));
     }
 

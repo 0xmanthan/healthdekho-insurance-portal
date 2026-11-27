@@ -32,14 +32,14 @@ public class PremiumInstallment {
     @JoinColumn(name = "policy_id", nullable = false)
     private CustomerPolicy policy;
 
-    @Column(name = "installment_no", nullable = false)
-    private int installmentNo;
+    @Column(name = "installment_number", nullable = false)
+    private int installmentNumber;
 
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
 
-    @Column(name = "grace_end_date", nullable = false)
-    private LocalDate graceEndDate;
+    @Column(name = "grace_period_end_date", nullable = false)
+    private LocalDate gracePeriodEndDate;
 
     @Column(name = "scheduled_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal scheduledAmount;
@@ -62,10 +62,11 @@ public class PremiumInstallment {
     protected PremiumInstallment() {
     }
 
-    public PremiumInstallment(int installmentNo, LocalDate dueDate, LocalDate graceEndDate, BigDecimal scheduledAmount) {
-        this.installmentNo = installmentNo;
+    public PremiumInstallment(int installmentNumber, LocalDate dueDate, LocalDate gracePeriodEndDate,
+                              BigDecimal scheduledAmount) {
+        this.installmentNumber = installmentNumber;
         this.dueDate = dueDate;
-        this.graceEndDate = graceEndDate;
+        this.gracePeriodEndDate = gracePeriodEndDate;
         this.scheduledAmount = scheduledAmount;
     }
 
@@ -97,9 +98,9 @@ public class PremiumInstallment {
 
     public Long getId() { return id; }
     public CustomerPolicy getPolicy() { return policy; }
-    public int getInstallmentNo() { return installmentNo; }
+    public int getInstallmentNumber() { return installmentNumber; }
     public LocalDate getDueDate() { return dueDate; }
-    public LocalDate getGraceEndDate() { return graceEndDate; }
+    public LocalDate getGracePeriodEndDate() { return gracePeriodEndDate; }
     public BigDecimal getScheduledAmount() { return scheduledAmount; }
     public BigDecimal getPenaltyAmount() { return penaltyAmount; }
     public BigDecimal getPaidAmount() { return paidAmount; }

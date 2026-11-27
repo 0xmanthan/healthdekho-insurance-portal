@@ -9,14 +9,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -27,6 +28,7 @@ import com.healthdekho.insurance.dto.search.PolicySearchCriteria;
 import com.healthdekho.insurance.exception.InvalidSearchCriteriaException;
 import com.healthdekho.insurance.repository.PolicySearchRepository;
 import com.healthdekho.insurance.security.AuthenticatedUser;
+import com.healthdekho.insurance.support.TestClockConfig;
 
 @ExtendWith(MockitoExtension.class)
 class PolicySearchServiceTest {
@@ -38,8 +40,13 @@ class PolicySearchServiceTest {
     @Mock
     private PolicySearchRepository repository;
 
-    @InjectMocks
     private PolicySearchService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new PolicySearchService(repository, Clock.fixed(
+                TestClockConfig.TODAY.atStartOfDay(TestClockConfig.ZONE).toInstant(), TestClockConfig.ZONE));
+    }
 
     @Test
     void policyNumberAloneSearchesByNumber() {
