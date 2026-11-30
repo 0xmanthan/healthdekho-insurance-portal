@@ -15,6 +15,9 @@ policy, pay premiums, and search policies.
 
 ## Prerequisites
 
+Step-by-step install for Windows (PowerShell), Linux, macOS and WSL, plus fixes for office-network problems:
+[docs/local-setup.md](docs/local-setup.md).
+
 - JDK 21 and Maven 3.8+
 - Node.js 20+ and npm
 - PostgreSQL 14+ (any install). For local work there is a ready container in `dev/`:
